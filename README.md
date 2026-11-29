@@ -120,6 +120,8 @@ If macOS refuses to open a .command file, open System Settings > Privacy & Secur
 
 ## Android
 
+**App 0.6 (2026-11-29): new screen.** It scrolls at any text size, with *Setup* and *Log* tabs; *Self-test*, *Dry run*, *USB devices* and *Export logs* are under *Tools*; a run shows its last line, whether the camera is on USB and then the result in a bar at the bottom, and *Share zip* sends the exported logs from the phone. The buttons run the same steps as before.
+
 `android/A1II-OpenGate.apk` (version 0.5) runs this kit from a phone connected by USB-C. It carries exactly the files in `windows/tools` and runs them unchanged.
 
 1. Set **USB Power Supply: Off** on the camera.
