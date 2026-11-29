@@ -34,7 +34,7 @@
 1. Before the cold boot, in stock 4K 24p (MOVIE, nothing applied), put the camera on a **tripod**. Frame a scene with something recognisable right at the **BOTTOM edge** of the picture, for example a line on the floor, the edge of a table or a book on a shelf. Note exactly what is at the bottom edge, or take a phone photo of the rear screen. Do not move the camera or the zoom from now on.
 2. In the menu, set File Format XAVC HS 4K (or XAVC S 4K) at 24p (25p on a PAL camera). Turn S&Q, Proxy Recording, APS-C/Super 35, De-Squeeze Display and SteadyShot Off.
 3. Set STILL, then **cold boot**: pull the battery for 10 seconds and switch on. Do not go to MOVIE yet.
-4. Connect USB and run `check_readonly.cmd`. It must say VERDICT READY. **Kit v3 needs a check made with kit v3**; an older one does not count.
+4. Connect USB. (`check_readonly.cmd` first is no longer needed: since 2026-11-29 the test starts with the same check in the same connection and writes nothing unless it says VERDICT READY. Run it on its own if you like: **kit v3 needs a check made with kit v3**.)
 5. Run `test5_bottom_band.cmd`. It asks for the firmware version and a typed YES. **Do not switch the camera off and do not pull the battery** until it says it has finished.
 6. At the end the script asks for one more session, which only reads. Unplug USB, set MOVIE and watch the rear screen for at least 20 seconds. Compare it with what you noted, then plug in again. The script runs the debug dump itself.
 7. Then unplug and try to record 10 seconds.
@@ -89,6 +89,14 @@ The full-apply launchers of kit v1 (`open_gate_apply*.cmd`) are withdrawn; `a1m2
 
 Nothing in this kit writes to the camera's firmware or to its settings. A cold boot (battery out for 10 seconds) also undoes everything.
 
+## One USB connection, and the desktop window (2026-11-29, not run on an A1 II yet)
+
+- **One connection for the whole run.** Every write launcher now sends all its steps in **one** USB connection: plug in once and leave the cable in until the script says it is finished. The script starts with this kit's read-only check (the same program `check_readonly` runs) in that connection and writes nothing unless it says VERDICT READY, so a separate `check_readonly` run first is no longer needed. Each step is still the same pinned program, checked the same way, and the run stops at the first step that does not end in DONE or NOTHING TO DO. This way of running has worked on an A7 IV and an FX2; **it has not run on an A1 II yet**. If a run stops at its second step saying the camera may not take a second program in one session, cold boot and run it again with `--replug` added (the old way: one connection per step, with an unplug and replug between, after a saved READY check).
+- **The closing read-only session is now optional**: add `--movie-check` (or tick the box in the window or the app) to have it after an apply. Without it the script says what to do instead.
+- **The tests still end with the closing read-only session** (their launchers pass `--movie-check`): on this camera a restart is quick and easy to miss, and that session reads the logs that show one.
+- **The desktop window**: `windows/open_gate_window.cmd`, `macos/open_gate_window.command` open a window with every write launcher as a button, the boxes *Replug between steps* and *Movie check after apply*, the extra options, Self-test and Dry run. It runs the same script as the launchers and asks its questions in dialogs; on macOS it asks for your password once per run. It needs a Python with Tk (python.org's installer has it). Not run with a camera yet; more in `desktop/README.md`.
+- **Android app 0.5**: the same one connection; a *Replug between steps* box and a *Movie dump after apply* box.
+
 ## Before you start
 
 1. The camera's menu must show **Ver. 4.00**. On any other version, stop and tell us the version.
@@ -112,12 +120,12 @@ If macOS refuses to open a .command file, open System Settings > Privacy & Secur
 
 ## Android
 
-`android/A1II-OpenGate.apk` (version 0.4) runs this kit from a phone connected by USB-C. It carries exactly the files in `windows/tools` and runs them unchanged.
+`android/A1II-OpenGate.apk` (version 0.5) runs this kit from a phone connected by USB-C. It carries exactly the files in `windows/tools` and runs them unchanged.
 
 1. Set **USB Power Supply: Off** on the camera.
-2. Press **1. Read-only check** first.
+2. **Read-only check** first is no longer needed (app 0.5): each test starts with it in the same connection.
 3. Then press **Test 5** (**Put back Test 5** undoes it). Tests 0 to 4 are for later. The **Full apply** button only says that the kit uses the tests.
-4. When the log says unplug and plug in again, do that with the phone cable. Never switch the camera off.
+4. Leave the cable in until the log asks for the closing session (or, with *Replug between steps* ticked, says unplug and plug in again); then do that with the phone cable. Never switch the camera off.
 5. After a restart, press **Dump info** before you pull the battery.
 6. **Export logs** writes a zip to `Download/A1II-OpenGate/`: send it back.
 
