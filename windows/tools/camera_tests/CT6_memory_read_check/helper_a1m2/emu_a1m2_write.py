@@ -10,7 +10,8 @@ A7S III kit's C3-routine cases (helper_s3/emu_s3_write.py):
     ids, 0, records} -> the 0x170-byte stored records; the four modes the designs change (0x820, 0x2820, 0x8c0, 0x28c0) hold the A1 II's
     emulated stock records of one timing system (build/emu_drvparam.py a1m2_400 with the 60 Hz or the 50 Hz table), the others a filler.
     readcheck.c's MULTI_REC path must pick the variant every record holds and refuse a camera whose records agree on none;
-    B5/B6 (kit v2 test0, fhband_a1m2_v1) and T5/T6 (kit v3 test5, ogbb_a1m2_v1) the same way, and each sensor step against the others'
+    B5/B6 (kit v2 test0, fhband_a1m2_v1), T5/T6 (kit v3 test5, ogbb_a1m2_v1) and M5/M6 (kit v4, the mode swap ogm2_a1m2_v1: 16 sites,
+    BOTH timing tables among them; its PAL stored records come from the 50 Hz rows) the same way, and each sensor step against the others'
     states (nothing written);
   - L16/L17, S16/S17, F16/F17 (kit v2: one code word of the loaded image): the movie size table as the A1 II's set-up fills it (build/emu_size_table.py a1m2_400), and the loaded image for the
     screen words;
@@ -159,14 +160,15 @@ def main():
 
     # ---- L5 / L6 (ogsq_a1m2_v1) and R5 / R6 (ogh2880_a1m2_v1): 13 table/record sites and the four stored records, NTSC or PAL
     des = {"L": design("ogsq_a1m2_v1"), "R": design("ogh2880_a1m2_v1"), "B": design("fhband_a1m2_v1"),      # B: kit v2's test0 (B5/B6)
-           "T": design("ogbb_a1m2_v1")}                                                                      # T: kit v3's test5 (T5/T6)
+           "T": design("ogbb_a1m2_v1"),                                                                      # T: kit v3's test5 (T5/T6)
+           "M": design("ogm2_a1m2_v1")}                                                                      # M: kit v4's mode swap (M5/M6)
 
     def recs_of(d):
         return {s: {int(m, 16): (RECS + v["index"] * REC, bytes.fromhex(v[s]["stock"]), bytes.fromhex(v[s]["design"])) for m, v in d["stored_records"].items()}
                 for s in ("ntsc", "pal")}
     recs = {k: recs_of(d) for k, d in des.items()}
     for s in ("ntsc", "pal"):                                       # the two designs start from the same stock records
-        assert all(recs["L"][s][m][1] == recs["R"][s][m][1] == recs["B"][s][m][1] == recs["T"][s][m][1] for m in recs["L"][s])
+        assert all(recs["L"][s][m][1] == recs["R"][s][m][1] == recs["B"][s][m][1] == recs["T"][s][m][1] == recs["M"][s][m][1] for m in recs["L"][s])
 
     def table_allowed(d):
         al = {}
@@ -200,7 +202,7 @@ def main():
         vals = [(mem.read(a, 1)[0], pr) for a, pr in allowed_for(kind, system).items()]
         return "stock" if all(v == pr[0] for v, pr in vals) else "new" if all(v == pr[1] for v, pr in vals) else "mixed"
     for kind, (sa, sb), title in (("L", ("L5", "L6"), "ogsq_a1m2_v1"), ("R", ("R5", "R6"), "ogh2880_a1m2_v1"), ("B", ("B5", "B6"), "fhband_a1m2_v1"),
-                                  ("T", ("T5", "T6"), "ogbb_a1m2_v1")):
+                                  ("T", ("T5", "T6"), "ogbb_a1m2_v1"), ("M", ("M5", "M6"), "ogm2_a1m2_v1")):
         La, Lb = lib(sa), lib(sb)
         nsites = len(des[kind]["patches"])
         for system in ("ntsc", "pal"):
@@ -225,7 +227,7 @@ def main():
         r, t = go(La, mem, {**al, **allowed_for(kind, "pal")})
         ok(not r.bad and r.n_writes == 0 and "hold neither timing variant" in t and changed_only(mem, before, {}),
            f"{sa} with one record of the PAL variant among NTSC ones: refused, nothing is written")
-        for lose in ((1, 6, 9, 17) if kind != "B" else (1, 3, 5, 8)):
+        for lose in ((1, 6, 9, 17) if kind not in ("B", "M") else (1, 3, 5, 8) if kind == "B" else (1, 6, 9, 13, 17, 20)):
             mem = camera()
             before = mem.snapshot()
             r, t = go(La, mem, al, lose=lose)
@@ -236,19 +238,26 @@ def main():
     # the default and the real-rows step against each other: neither may write over the other's state
     B5, B6 = lib("B5"), lib("B6")
     T5, T6 = lib("T5"), lib("T6")
+    M5, M6 = lib("M5"), lib("M6")
     for a_lib, a_kind, b_lib, b_label in ((L5, "L", R5, "R5"), (R5, "R", L5, "L5"), (R5, "R", L6, "L6"), (L5, "L", R6, "R6"),
                                           (B5, "B", L5, "L5"), (B5, "B", R5, "R5"), (L5, "L", B5, "B5"), (R5, "R", B5, "B5"),
                                           (B5, "B", L6, "L6"),
                                           # kit v3: test5's step T5 against every other sensor step, both ways
                                           (T5, "T", L5, "L5"), (L5, "L", T5, "T5"), (T5, "T", R5, "R5"), (R5, "R", T5, "T5"),
                                           (T5, "T", B5, "B5"), (B5, "B", T5, "T5"), (T5, "T", L6, "L6"), (T5, "T", R6, "R6"),
-                                          (L5, "L", T6, "T6"), (R5, "R", T6, "T6")):
+                                          (L5, "L", T6, "T6"), (R5, "R", T6, "T6"),
+                                          # kit v4: the mode swap M5 against every other sensor step, both ways, and the put-backs across
+                                          (M5, "M", L5, "L5"), (L5, "L", M5, "M5"), (M5, "M", R5, "R5"), (R5, "R", M5, "M5"),
+                                          (M5, "M", T5, "T5"), (T5, "T", M5, "M5"), (M5, "M", B5, "B5"), (B5, "B", M5, "M5"),
+                                          (M5, "M", L6, "L6"), (M5, "M", R6, "R6"), (M5, "M", T6, "T6"), (M5, "M", B6, "B6"),
+                                          (L5, "L", M6, "M6"), (R5, "R", M6, "M6"), (T5, "T", M6, "M6"), (B5, "B", M6, "M6")):
         mem = camera()
         go(a_lib, mem, allowed_for(a_kind, "ntsc"))
         before = mem.snapshot()
-        r, t = go(b_lib, mem, {**allowed_for("L", "ntsc"), **allowed_for("R", "ntsc"), **allowed_for("B", "ntsc"), **allowed_for("T", "ntsc")})
+        r, t = go(b_lib, mem, {**allowed_for("L", "ntsc"), **allowed_for("R", "ntsc"), **allowed_for("B", "ntsc"), **allowed_for("T", "ntsc"),
+                               **allowed_for("M", "ntsc")})
         ok(not r.bad and r.n_writes == 0 and changed_only(mem, before, {}),
-           f"{b_label} on a camera holding {dict(L='L5', R='R5', B='B5', T='T5')[a_kind]}'s state: nothing is written")
+           f"{b_label} on a camera holding {dict(L='L5', R='R5', B='B5', T='T5', M='M5')[a_kind]}'s state: nothing is written")
     # B6 is test0's put back only. On a camera holding L5's state it finds its own 4 sites and L5's records at its 7 record offsets in its target
     # state (L5 wrote the same values there) and puts back exactly those, nothing else: the README says to use open_gate_putback or a cold
     # boot after anything but test0.

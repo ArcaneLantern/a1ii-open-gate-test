@@ -27,7 +27,7 @@ DES = ROOT / "modding/designs"
 sys.path.insert(0, str(ROOT / "build"))
 
 BASE = 0x108000
-LABEL = "a1m2read_v3"                                 # v2 (kit v2): + the resize view page, the margin page, the fehold word; v3 (kit v3): + the two logs in the dump build
+LABEL = "a1m2read_v4"                                 # v2 (kit v2): + the resize view page, the margin page, the fehold word; v3 (kit v3): + the two logs in the dump build; v4 (kit v4): the kernel log only, the real view page
 CP_LO, CP_HI = 0xC0000, 0x2700000                     # coprocessor addresses a read may have: its logs, image and RAM tables
 AVCAM_PHYS, AVCAM_RESERVE = 0x401000000, "@0x401000000"   # kemco: memrsv=0x01000000@0x401000000:ex, as the A7 IV
 ID_FILES = {"/libmpr.so": "nflasha15/lib/libmpr.so", "/libsencore.so": "nflasha15/lib/libsencore.so", "/libJiritsu.so": "nflasha15/lib/libJiritsu.so"}
@@ -51,9 +51,10 @@ DUMP_FIXED = (("shadow", 0x1302000, 1), ("matrix", 0x11EE000, 2), ("sizetable", 
               ("resizestate", 0x194F000, 2), ("resizework", 0x1626000, 1),
               # the panel records: rear panel type byte 0x1a1c638 (3 = 3:2), viewfinder 0x1a1c768 (build/build_lcd_a1m2.py)
               ("paneltype", 0x1A1C000, 1),
-              # kit v2: the resize set-up's view (0x16237b0, 0x54 bytes: flag +5, crop +0x38, first-scaler size +0x3c, output +0x40; the
-              # caller 0x527062 passes it to 0x521438) and the margin table (0x1951514 +0xa..+0x18, its switch word 0x1951e58)
-              ("view", 0x1623000, 1), ("margin", 0x1951000, 1))
+              # kit v2: the resize set-up's object 0x16237b0 (r0 of the call 0x527074; kit v2 decoded it as the view by mistake) and the margin
+              # table (0x1951514 +0xa..+0x18, its switch word 0x1951e58); kit v4: the view itself, r1 = sb + 0x1eac = 0x1612c84 (the caller
+              # 0x524a60 keeps sb = 0x1610dd8: 0x526e16; 0x54 bytes: flag +5, crop +0x38, first-scaler size +0x3c, output +0x40, mode +0x44)
+              ("rsobject", 0x1623000, 1), ("margin", 0x1951000, 1), ("view", 0x1612000, 1))
 
 
 def c_bytes(b):

@@ -10,6 +10,9 @@ appFw.so, levels 19/20 with MP_LIB "appFw.so"). The A1 II's designs (modding/A1M
   expected_sites_fhband_a1m2_v1.h            levels 5/6 (B5/B6, kit v2 test0): the sensor window at full height only (read-out span, 3 matrix cells, 4 stored records)
   expected_sites_ogbb_a1m2_v1.h              levels 5/6 (T5/T6, kit v3 test5): the full design's sensor side with the stock-size 2,446-row stage taken from
                                              active row 450 (the bottom band): the same 13 sites and four stored records as L5, other record bytes
+  expected_sites_ogm2_a1m2_v1.h              levels 5/6 (M5/M6, kit v4): the SENSOR MODE SWAP, the four 4K modes on the 3x3 full-height live-view
+                                             mode 0x5020's set-up: 16 sites (column map, eight table row sets incl. BOTH timing tables, geometry,
+                                             the four picture records) and the four stored records (3x3: H 3/1, V 3/1), NTSC and PAL
   expected_words_outsz2560_a1m2_v1.h         levels 16/17 (L16/L17): the output-size word and its guards
   expected_words_lcdfill_a1m2_v1.h           levels 16/17 (S16/S17): the rear screen filled (fit word) and the three frame rectangles
   expected_words_fehold_a1m2_v1.h            levels 16/17 (F16/F17, kit v2): one code word, the resize set-up keeps the records' first-scaler size
@@ -66,7 +69,7 @@ def sites_header(name):
             out.append("static const u8 site%d_%s[%d] = { %s };" % (k, tag, len(data), hx(data)))
         rows.append("    { 0x%x, %d, site%d_old, site%d_new, 0, 0 }," % (a, len(old), k, k))
     assert all(a + len(o) <= b for (a, o, _), (b, _, _) in zip(sites, sites[1:])), "sites overlap"
-    assert len(sites) == {"fhband_a1m2_v1": 4}.get(name, 13)          # the band diagnostic (B5): the read-out span + 3 matrix cells
+    assert len(sites) == {"fhband_a1m2_v1": 4, "ogm2_a1m2_v1": 16}.get(name, 13)   # B5: the read-out span + 3 matrix cells; M5: the mode swap
     squeeze = bool(d["stored_record_extra"])
     srs = d["stored_records"]
     offs = None
@@ -80,7 +83,7 @@ def sites_header(name):
         for v in ("ntsc", "pal"):
             s, n = bytes.fromhex(sr[v]["stock"]), bytes.fromhex(sr[v]["design"])
             assert len(s) == len(n) == REC and s[4:8] == b"\x02\x01\x02\x01"        # 2x2 binned: H 2/1, V 2/1
-            assert n[4:8] == (b"\x02\x01\x1b\x10" if squeeze else b"\x02\x01\x02\x01"), n[4:8].hex()
+            assert n[4:8] == (b"\x02\x01\x1b\x10" if squeeze else b"\x03\x01\x03\x01" if name == "ogm2_a1m2_v1" else b"\x02\x01\x02\x01"), n[4:8].hex()   # M5: 3x3
             assert all(s[k] == n[k] for k in range(REC) if k not in o), "a changed byte outside the site list"
             st_m.append(bytes(s[k] for k in o))
             nw_m.append(bytes(n[k] for k in o))
@@ -270,7 +273,7 @@ def mp_appfw_header(name="lcdcycle_a1m2_v1"):
 
 
 if __name__ == "__main__":
-    for n in ("ogsq_a1m2_v1", "ogh2880_a1m2_v1", "fhband_a1m2_v1", "ogbb_a1m2_v1"):
+    for n in ("ogsq_a1m2_v1", "ogh2880_a1m2_v1", "fhband_a1m2_v1", "ogbb_a1m2_v1", "ogm2_a1m2_v1"):
         print("sites header %s:" % n, sites_header(n))
     for n in ("outsz2560_a1m2_v1", "lcdfill_a1m2_v1", "fehold_a1m2_v1"):
         print("words header %s:" % n, words_header(n))

@@ -1,0 +1,47 @@
+{
+ "design": "fehold_a1m2_v1",
+ "build": "a1m2_400",
+ "camera": "ILCE-1M2 (A1 II), firmware 4.00",
+ "title": "Resize set-up 0x521438: keep the first-scaler size the records give (skip the A1 II's 0xbceed4 override) (A1 II 4.00)",
+ "kind": "ram_words",
+ "artifact": "cpapp-b.bin, the loaded image in coprocessor RAM: a CODE word",
+ "emulated_image_sha256": "96b41427958c1b412b3e15c5bd9b51e34657ae1e1246344438b8368031ca4859",
+ "generated_by": "build/build_ram_words_a1m2.py --fehold",
+ "status": "read from the A1 II's code and emulated (build/emu_rcinput_a1m2.py); never written on an A1 II. The FX2's fehold_fx2_v1 is the same change",
+ "summary": {
+  "goes_with": [
+   "ogsq_a1m2_v1",
+   "outsz2560_a1m2_v1"
+  ],
+  "not_needed_with": [
+   "ogh2880_a1m2_v1 (its records give the crop size)"
+  ]
+ },
+ "sites": [
+  {
+   "ram_address": "0x521760",
+   "old": "000f15d0",
+   "new": "000f15e0",
+   "note": "0x52175e cmp.w sl, #0 (second half kept); 0x521762 beq 0x521790 -> b 0x521790: the call of 0xbceed4 (output / (1 - margin), capped at the crop) and the two stores of its result (view +0x3c, +0x3e) are skipped"
+  }
+ ],
+ "guards": [
+  {
+   "ram_address": "0x521750",
+   "bytes": "cde900193146cdf80890a9f236fbbaf1",
+   "note": "the 16 code bytes before the site (the call of 0x7cadca)"
+  },
+  {
+   "ram_address": "0x521764",
+   "bytes": "b4f84000b4f84210638f228fcde90001",
+   "note": "the 16 code bytes after the site (the override call's arguments)"
+  }
+ ],
+ "precondition": "write it with the camera in stills, before the first movie entry",
+ "restore": "write the old word back, or cold boot",
+ "not_shown": [
+  "anything on an A1 II",
+  "that a code word written this way is taken up at once (0x521438 runs on each movie set-up)",
+  "the margin table 0x1951514 on a camera (read by the v2 dump)"
+ ]
+}

@@ -1,11 +1,12 @@
-"""A1 II (ILCE-1M2) firmware 4.00: apply, or put back, the open-gate state in the camera's MEMORY.
+"""A1 II (ILCE-1M2) firmware 4.00: apply, or put back, the open-gate state in the camera's MEMORY. Kit v4 (2026-11-29).
 
-  python a1m2_apply.py apply    [--no-screen] [--no-meta] [--no-si] [--real-rows] [--dry-run]
-  python a1m2_apply.py test5 | test0 | test1 | test2 | test3 | test4  [--dry-run]     (kit v2/v3: the bisection after the first A1 II run)
-  python a1m2_apply.py putback-test5 | putback-test0  [--dry-run]                  (T6 / B6: put back test5 or test0 only)
-  (kits v2 and v3: `apply` refuses and points to the tests; test3 / test4 are the full state)
-  python a1m2_apply.py putback  [--no-screen] [--no-si] [--real-rows] [--dry-run]
+  python a1m2_apply.py apply    [--no-screen] [--no-meta] [--no-si] [--dry-run]     (= open_gate_3x3: M5, L16, L19, I19, S16, C19)
+  python a1m2_apply.py putback  [--no-screen] [--no-si] [--dry-run]                 (C20, S17, I20, L20, L17, M6)
+  python a1m2_apply.py test6 | putback-test6  [--dry-run]                           (M5 only: the mode swap alone, then its put back M6)
   python a1m2_apply.py screen | screen-putback  [--dry-run]
+  diagnostics of kits v2 and v3 (the 4K sensor mode at full height; runs 1-3 showed it cannot work):
+  python a1m2_apply.py test5 | test0 | test1 | test2 | test3 | test4  [--dry-run]
+  python a1m2_apply.py putback-test5 | putback-test0 | putback-test3 | putback-test4  [--dry-run]
   every one also takes --selftest (each step's self-test, nothing sent), --replug and --movie-check (below)
 
 ONE USB SESSION (2026-11-29): every step of a run goes to the camera in ONE service session (one_session.py): one wait for the camera as a
@@ -19,44 +20,31 @@ TO DO. Before the camera, the whole plan runs on the simulated camera. NOT RUN O
                  the test launchers pass it: on this camera a restart is quick and easy to miss, and that dump reads the logs that show one.
   --dry-run / --selftest also run the whole plan as ONE simulated session (not with --replug).
 
-The A1 II port (2026-11-26) of the open-gate state that works on the A7 IV, A7S III and FX3: a true 3840x2560 file of the whole 3:2 sensor,
-shown at 3:2 on the rear screen, with the C3 button cycling an anamorphic preview. NOTHING OF THIS KIT HAS RUN ON AN A1 II. How it is built
-(modding/A1M2_PORT.md and its part notes):
-  - The A1 II reads its full-frame 4K picture 2x2-binned from a 16:9 band of the sensor (4320x2430). The sensor sets that band with two
-    register-matrix cells (start block, half-height); L5 sets them to the full height in the 4K modes' own sensor setting (4320x2880, 3:2),
-    keeps the 4K mode's line timing, and squeezes the taller picture into the stock 4320x2430 first-stage picture (the A7 IV's ogsq_v3 method),
-    in the four drive modes that share the 4K picture records (0x820, 0x2820, 0x8c0, 0x28c0).
-    --real-rows uses R5 instead: the same window, and the first scaler keeps all 2,880 rows (the second scaler then makes 3840x2560 at 1.125 on
-    both axes: more vertical detail, less proven: the A7 IV ran it only after its squeezed form worked).
-  - L16 makes the 4K output 3840x2560; L19 sets up the XAVC HS 4K and XAVC S 4K encoders and the MP4 headers for it; I19 does the same for
-    XAVC S-I 4K (--no-si leaves it out).
+KIT v4: THE SENSOR MODE SWAP. Three camera runs (modding/A1M2_PORT.md sections 6-7) showed that in the 4K movie sensor mode (0x14, 2x2
+binned) the camera core never gets a frame taller than the 16:9 band, whatever the window registers say: every full-height try restarted
+the camera ('S-Ele Refresh ng'). Full height exists only in the sensor's still / live-view modes. So:
+  - M5 (ogm2_a1m2_v1) gives the four 4K movie drive modes (0x820, 0x2820, 0x8c0, 0x28c0) the sensor set-up of the 3x3-binned full-height
+    live-view mode 0x5020 (sensor mode 2: 2880x1920 of the whole 3:2 sensor): its register-matrix column (map 2 -> 8; the matrix itself
+    is unchanged), its read-out tables, both timing tables (60 Hz: 29.97p / 23.976p rows; 50 Hz: 25p), its geometry row, and picture
+    records rebuilt for its 2888x1928 frame (first scaler 1:1, front end 2880x1920), with the four stored records (NTSC / PAL).
+  - L16 makes the 4K output 3840x2560 (the second scaler: x1.333 from 2880x1920); L19 sets up the XAVC HS 4K and XAVC S 4K encoders and the
+    MP4 headers for it; I19 does the same for XAVC S-I 4K (--no-si leaves it out; --no-meta uses N19: the headers keep 3840x2160).
   - S16 fills the 3:2 rear screen with the picture (and moves the focus-frame rectangles with it); C19 makes C3, in movie mode, cycle the
     preview 3:2 -> 2:1 -> 2.25:1 -> 2.4:1 -> 3:2 (de-squeeze for 1.33x, 1.5x and 1.6x anamorphic lenses; the file does not change).
-  - No raw-write-buffer step: the A1 II's stock buffer already holds the taller first stage.
-
-  KIT v2 (2026-11-26), after the first A1 II run (every step applied; the live view showed the picture moved up with a purple/black band at
-  the bottom; ~15 s later or at record start the camera restarted with the forced 'S-Ele Refresh ng' exception: the stage after the first
-  scaler never finished). The cause is not known yet: the targets below take the state apart, from the sensor step alone upwards.
-    test5  (kit v3, the FIRST test) T5 only (ogbb_a1m2_v1): the full design's sensor side (window at full height, read-out, matrix cells)
-           with the four picture records taking the stock-size 2,446-row stage from active row 450, i.e. from the bottom of the frame:
-           a normal 16:9 picture framed ~9% LOWER than stock if the sensor delivers its full height; a purple/black band at the bottom
-           (~18%) and a restart if only ~2,462 lines arrive -> then the closing dump
-    test0  B5 only: the sensor's window registers at full height and the read-out length, every other table and the picture records stock
-           (fhband_a1m2_v1): the framing moves UP by ~9% if the sensor reads beyond its band, stays as stock if not -> then the closing dump
-    test1  L5 only (the squeezed full-height sensor step, nothing else)                  -> then the closing dump
-    test2  R5 only (the same window, the first scaler keeps every row)                   -> then the closing dump
-    test3  L5, F16, L16, L19, I19, S16, C19 = apply (F16: the resize set-up keeps the records' first-scaler size, the A7 IV's behaviour)
-    test4  R5, L16, L19, I19, S16, C19 = apply --real-rows
-  F16 (fehold_a1m2_v1) is one code word of the resize set-up 0x521438: the A1 II's first-scaler override is never applied. In emulation the
-  override does not fire in the first run's state (evidence/a1m2/rcinput_emu_a1m2.json); F16 removes the dependence on the margin.
-
-  apply    seven steps, each its own USB session (= test3): L5 sensor side (ogsq_a1m2_v1), L16 output size (outsz2560_a1m2_v1), L19 encoder side
-           (ogfile2560_hs_s_a1m2_v2) after F16 (fehold_a1m2_v1), I19 XAVC S-I 4K (ogfilesi2560_a1m2_v1), S16 rear screen at 3:2 with the focus frames (lcdfill_a1m2_v1),
-           C19 the C3 preview routine (lcdcycle_a1m2_v1). --no-screen leaves out S16 and C19; --no-meta uses N19 (the MP4 headers keep
-           3840x2160); --no-si leaves out I19; --real-rows uses R5 for L5. A step that finds its bytes already applied says NOTHING TO DO
-           and counts as passed.
-  putback  the reverse: C20, S17, I20, L20, L17, F17, L6 (R6 and no F17 with --real-rows; steps that find stock say NOTHING TO DO). A cold boot (battery out for 10 seconds) also undoes everything.
+    --no-screen leaves both out.
+  The result: a 3840x2560 file of the whole sensor at about 2.9K detail, upscaled (softer than the A7 IV's open gate).
+    test6  M5 only (the mode swap, nothing else) -> then the closing dump: expected a normal, clean 16:9 picture (the centre of the 3:2
+           frame) at 3x3 detail, no stripes, no restart; a recording is a normal 3840x2160 file.
+    apply  (= open_gate_3x3) M5, L16, L19, I19, S16, C19. A step that finds its bytes already applied says NOTHING TO DO and passes.
+  putback  the reverse: C20, S17, I20, L20, L17, M6. A cold boot (battery out for 10 seconds) also undoes everything.
   screen / screen-putback   only the screen steps (S16, C19) or their put back (C20, S17).
+
+Diagnostics (kits v2 and v3; kept, not needed now): the 4K sensor mode at full height.
+    test5  T5 (ogbb_a1m2_v1): full-height window, the stock-size picture taken from the bottom of the frame (run 3: restarted)
+    test0  B5 (fhband_a1m2_v1): the sensor's window registers at full height only (run 2: the read-out moved, no restart)
+    test1  L5 (ogsq_a1m2_v1, squeezed); test2  R5 (ogh2880_a1m2_v1, real rows)
+    test3  L5, F16, L16, L19, I19, S16, C19 (run 1's state, with F16); test4  R5, L16, L19, I19, S16, C19
+    put back: putback-test5 (T6), putback-test0 (B6), putback-test3 (C20, S17, I20, L20, L17, F17, L6), putback-test4 (... R6)
 
 The closing session (apply and screen): the script asks for Movie and an unplug and replug and runs the read-only dump itself, which reads
 what the four stored records program (the window), the register matrix's window cells, the panel type, and the screen state. Nothing is
@@ -86,20 +74,18 @@ import ct1_common as c  # noqa: E402
 import a1m2_run  # noqa: E402
 
 FIRMWARE = a1m2_run.FIRMWARE
-STEPS = {"apply": ("L5", "F16", "L16", "L19", "I19"), "putback": ("I20", "L20", "L17", "F17", "L6"), "screen": ("S16", "C19"), "screen-putback": ("C20", "S17"),
-         # kit v2: the bisection (README.md): the sensor step alone, the real-rows sensor step alone, the default state, the real-rows state
+STEPS = {# kit v4: the open gate by the sensor mode swap (M5) = open_gate_3x3, and its put back; test6 = the mode swap alone
+         "apply": ("M5", "L16", "L19", "I19"), "putback": ("I20", "L20", "L17", "M6"), "screen": ("S16", "C19"), "screen-putback": ("C20", "S17"),
+         "test6": ("M5",), "putback-test6": ("M6",),
+         # diagnostics, kit v2: the sensor step alone, the real-rows sensor step alone, the full L5 state, the full R5 state, their put-backs
          "test1": ("L5",), "test2": ("R5",), "test3": ("L5", "F16", "L16", "L19", "I19"), "test4": ("R5", "L16", "L19", "I19"),
+         "putback-test3": ("I20", "L20", "L17", "F17", "L6"), "putback-test4": ("I20", "L20", "L17", "R6"),
          "test0": ("B5",), "putback-test0": ("B6",),
-         # kit v3: test5 = the bottom band (T5): does the sensor deliver rows below the stock band's end?
+         # diagnostics, kit v3: test5 = the bottom band (T5): does the sensor deliver rows below the stock band's end? (run 3: no)
          "test5": ("T5",), "putback-test5": ("T6",)}
-# kit v2: the full apply is not offered. The first run's restart is not explained (the resize override, which F16 holds, is ruled out in
-# emulation), so the full state (test3) is expected to fail the same way until test0 and test1 are reported.
-APPLY_REFUSED = ("This kit (v3) does not run the full apply: the first A1 II run restarted the camera and the cause is not known yet (the\n"
-                 "resize-size override that F16 holds is not the cause in emulation; test0 showed the sensor's read-out start moves), so the\n"
-                 "full state is expected to fail the same way until test5 is reported.\n"
-                 "Run test5_bottom_band first, from a cold boot, SteadyShot OFF, and report (README.md). The full open gate with C3 waits for\n"
-                 "test5's answer. Nothing was sent.")
-WHOLE = ("apply", "putback", "test3", "test4")
+TESTS = ("test0", "test1", "test2", "test3", "test4", "test5", "test6")
+# kits v2 and v3 refused the full apply; kit v4 offers it again with the mode swap (M5) in place of L5.
+WHOLE = ("apply", "putback", "test3", "test4", "putback-test3", "putback-test4")
 RUNNER = HERE / "a1m2_run.py"
 LISTER = HERE.parent / "CT1_usb_first_contact" / "ct1_stage2_service.py"
 STILL = "still images (the Still/Movie/S&Q switch under the mode dial on Still; the mode dial on P, A, S or M)"
@@ -131,7 +117,7 @@ def last_check():
         res = man.get("results", {})
         f = (res.get("ct6", {}).get("result") or {}).get("s3")
         if res.get("which") in ("check", "dump") and f:       # a dump makes every check the check makes, and gives the same verdict
-            current = "a1m2read_v3 " in f.get("header", "") and "ILCE-1M2 4.00" in f.get("header", "")      # kit v3's helper only
+            current = "a1m2read_v4 " in f.get("header", "") and "ILCE-1M2 4.00" in f.get("header", "")      # kit v4's helper only
             return folder.name, current and bool(f.get("ready")) and not f.get("identity_differs")
     return None
 
@@ -187,15 +173,19 @@ def wait_for_replug(timeout=900):
     return True
 
 
-def movie_session():
+def movie_session(what="apply", screen=True):
     """The closing read-only session, taken in movie mode."""
     say()
     say("=" * 78)
     say("One more session, and it only READS: it records what the camera holds after the apply, for the report.")
     say(">>> 1. Unplug the USB cable.")
     say(">>> 2. Set %s." % MOVIE)
-    say("       Look at the rear screen for five seconds and remember it: the whole 3:2 picture, or anything odd (lines, colours, black parts)?")
-    say("       Press C3 a few times: the picture should get narrower bands (2:1, 2.25:1, 2.4:1) and come back to 3:2.")
+    if what in ("apply", "screen") and screen:
+        say("       Look at the rear screen for 20 seconds and remember it: the whole 3:2 picture, or anything odd (lines, colours, black parts,")
+        say("       a restart)? Press C3 a few times: the picture should get narrower bands (2:1, 2.25:1, 2.4:1) and come back to 3:2.")
+    else:
+        say("       Look at the rear screen for 20 seconds and remember it: a normal picture, or anything odd (lines, colours, a purple or black band,")
+        say("       a restart: the screen goes dark and the camera starts again)?")
     say(">>> 3. Plug the USB cable in again, still in Movie.")
     say(">>> Do NOT switch the camera off: whether the power switch removes the patch on the A1 II is not known.")
     say("Waiting for the unplug and the replug (Ctrl+C to stop; the patch stays applied either way) ...")
@@ -222,7 +212,14 @@ def movie_session():
     panel = (decoded.get("display") or {}).get("panel_types")
     if panel:
         say("The rear panel reports type %d (%s). Please send this folder: it settles the A1 II's panel shape." % (panel["rear"], panel["rear_aspect"]))
-    say("(After --real-rows the read-only check counts the four picture records as OTHER and says NOT READY: that is expected, they hold R5's bytes.)")
+    ms = f.get("mode_swap_sites")
+    if ms and ms["shared"]:
+        say("The mode swap (M5): %d of %d sites the dump reads hold its bytes%s." % (ms["held"], ms["shared"], "" if ms["held"] == ms["shared"]
+            else " -- if this is 0, the camera RESTARTED (a restart returns it to stock): say so in the report"))
+    logs = [ln for ln in f.get("log_lines", []) if "REMOTE Exception" in ln or "WARMBOOT" in ln]
+    if logs:
+        say("The kernel log names a restart of the camera core: %s" % logs[0])
+    say("(While a state of this kit is applied the read-only check says NOT READY: that is expected, the sites hold its bytes.)")
     say(">>> Unplug USB now.")
 
 
@@ -235,25 +232,21 @@ def step_outcome():
 
 def plan(a):
     """The steps of one run, in order."""
-    steps = STEPS["test4" if a.what == "apply" and a.real_rows else a.what]
-    if a.what == "putback" and a.real_rows:
-        steps = tuple(k for k in steps if k != "F17")
+    steps = STEPS[a.what]
     if a.no_meta:
         steps = tuple("N19" if k == "L19" else k for k in steps)
     if a.no_si:
         steps = tuple(k for k in steps if k not in ("I19", "I20"))
-    if a.real_rows:
-        steps = tuple({"L5": "R5", "L6": "R6"}.get(k, k) for k in steps)
-    if a.what in ("apply", "putback", "test3", "test4") and not a.no_screen:
-        steps = steps + STEPS["screen"] if a.what != "putback" else STEPS["screen-putback"] + steps
+    if a.what in WHOLE and not a.no_screen:                   # a whole state: the screen steps last on, first off
+        steps = STEPS["screen-putback"] + steps if a.what.startswith("putback") else steps + STEPS["screen"]
     return steps
 
 
 # ------------------------------------------------------------ one USB session (one_session.py, 2026-11-29)
 
-HELPER_LABEL = 'a1m2read_v3 '                  # the read-only helper last_check() accepts
+HELPER_LABEL = 'a1m2read_v4 '                  # the read-only helper last_check() accepts
 
-NOT_READY_TEXT = b"a1m2read a1m2read_v3 check for ILCE-1M2 4.00; read-only\n== summary\nVERDICT NOT READY (simulated)\n== done\n"
+NOT_READY_TEXT = b"a1m2read a1m2read_v4 check for ILCE-1M2 4.00; read-only\n== summary\nVERDICT NOT READY (simulated)\n== done\n"
 
 
 def check_ready(facts):
@@ -359,21 +352,20 @@ def main():
     ap.add_argument("--no-movie-session", action="store_true", help="without the closing read-only session: the default since 2026-11-29 (kept for old launchers)")
     ap.add_argument("--no-meta", action="store_true", help="with apply: the encoder step without the MP4 header heights (N19); the headers keep saying 3840x2160")
     ap.add_argument("--no-si", action="store_true", help="with apply or putback: without the XAVC S-I 4K step (I19 / I20)")
-    ap.add_argument("--real-rows", action="store_true", help="with apply or putback: the real-rows sensor step (R5 / R6) instead of L5 / L6")
+    ap.add_argument("--real-rows", action="store_true", help=argparse.SUPPRESS)        # kits v1-v3; kit v4: test4 / putback-test4
     a = ap.parse_args()
     if a.movie_check and a.no_movie_session:
         raise SystemExit("--movie-check and --no-movie-session say opposite things. Nothing was sent.")
-    if a.what == "apply":
-        raise SystemExit(APPLY_REFUSED)
+    if a.real_rows:
+        raise SystemExit("--real-rows is gone in kit v4: apply is the mode swap now. The real-rows state is the diagnostic test4 (put back:\n"
+                         "putback-test4). Nothing was sent.")
     whole = a.what in WHOLE
     if (a.no_screen or a.no_si) and not whole:
-        raise SystemExit("--no-screen and --no-si go with apply, putback, test3 or test4. Nothing was sent.")
-    if a.real_rows and a.what not in ("apply", "putback"):
-        raise SystemExit("--real-rows goes with apply or putback (test2 and test4 are the real-rows targets). Nothing was sent.")
+        raise SystemExit("--no-screen and --no-si go with apply, putback, test3, test4 or their put-backs. Nothing was sent.")
     if a.no_meta and a.what not in ("apply", "test3", "test4"):
         raise SystemExit("--no-meta goes with apply (the put back L20 puts back either encoder step). Nothing was sent.")
     steps = plan(a)
-    applying = a.what in ("apply", "screen", "test0", "test1", "test2", "test3", "test4", "test5")
+    applying = a.what in ("apply", "screen") + TESTS
     for k in steps:                                  # every library must be the pinned one before anything starts
         name, sha, _ = a1m2_run.WRITE_STEPS[k]
         p = a1m2_run.S3 / name
@@ -413,17 +405,17 @@ def main():
                          % ("does not exist" if chk is None else "(%s) does not say READY" % chk[0]))
     say()
     say("This WRITES into the running camera's memory (not its firmware, not its settings).")
-    if applying:
-        say("NOTHING OF THIS KIT HAS RUN ON AN A1 II YET. The same method works on the A7 IV, A7S III and FX3; on the A1 II every step was")
-        say("  checked against the A1 II's own firmware code and tables in emulation only. Possible outcomes are listed in README.md.")
-        if a.real_rows:
-            say("  --real-rows: the first scaler keeps all 2,880 rows. Try it only after the default (squeezed) apply has worked on your camera.")
+    if applying and a.what in ("apply", "test6"):
+        say("THE MODE SWAP (M5) HAS NOT RUN ON AN A1 II YET. The A7S III's open gate works the same way; on the A1 II every step was checked")
+        say("  against the A1 II's own firmware code and tables in emulation only. Possible outcomes are listed in README.md.")
+    elif applying:
+        say("This is a DIAGNOSTIC of kits v2/v3 (the 4K sensor mode at full height): runs 1-3 showed it restarts the camera. Run it only if asked.")
     else:
         say("It has to follow an apply of this kit (with the same --no-si / --real-rows choices).")
     say("A cold boot (battery out for 10 seconds) returns the camera to stock. Whether the power switch alone does on the A1 II is not known:")
     say("so KEEP THE CAMERA SWITCHED ON from now until the script says it is finished.")
-    if a.what in ("apply", "test0", "test1", "test2", "test3", "test4", "test5"):
-        say("SteadyShot: set it to OFF for every test (and say so in your report if you also try Active).")
+    if a.what in ("apply",) + TESTS:
+        say("SteadyShot: set it to OFF, and De-Squeeze Display OFF, for the first run (say so in your report if you also try Active).")
         say("Before you go on: %s, a charged battery," % STILL)
         say("and a camera that was cold booted and has not been in Movie or S&Q since. (If it starts in Movie: set the switch to Still,")
         say("pull the battery for 10 seconds, put it back and switch on: it starts in stills.)")
@@ -456,6 +448,13 @@ def main():
             raise SystemExit(1)
     say()
     say("All %d steps passed (%s)." % (len(steps), a.what))
+    if a.what == "test6":
+        say("test6: only the sensor mode swap (M5) is applied: the 4K modes now read the whole sensor 3x3-binned; the output is still 3840x2160.")
+        say("  Set MOVIE (XAVC HS 4K 24p or 25p, SteadyShot OFF) and look at the rear screen for 20 seconds:")
+        say("  EXPECTED: a normal, clean 16:9 picture (the middle of the 3:2 frame, about the same framing as stock), a little softer (3x3")
+        say("  detail), no stripes, no purple or black band, no restart; a 10-second recording is a normal 3840x2160 file.")
+        say("  Report what you see (a photo of the screen helps), any restart, and whether the recording works. Then open_gate_3x3 is next.")
+        say("  To put test6 back: test6_putback, or a cold boot (battery out for 10 seconds).")
     if a.what == "test0":
         say("test0: only the sensor's window registers are at full height; the picture records and every other table are stock.")
         say("  Set MOVIE (XAVC HS 4K 24p or 25p, SteadyShot OFF) and compare the framing with the stock view of the same scene (tripod):")
@@ -482,6 +481,9 @@ def main():
             say("  EXPECTED if the sensor delivers the full height: a normal-looking 16:9 picture (the middle of the 3:2 frame), no purple or")
             say("  black band at the bottom, no restart; a recording is a normal 3840x2160 file.")
         say("  A purple/black band at the bottom or a restart: report it (and whether it happened before or at recording).")
+    if a.what == "apply":
+        say("open_gate_3x3: the whole 3:2 sensor, read 3x3-binned (2880x1920) and upscaled to a 3840x2560 file: about 2.9K of real detail,")
+        say("  softer than the A7 IV's open gate. 24p (23.98p), or 25p on a PAL camera.")
     if a.what in ("apply", "test3", "test4"):
         if a.no_meta:
             say("The files' MP4 headers say 3840x2160 (--no-meta): editors may open them squeezed; a remux to 3840x2560 fixes that.")
@@ -502,11 +504,11 @@ def main():
         if not movie:
             say(">>> BEFORE you unplug: set %s. Then unplug USB." % MOVIE)
         else:
-            movie_session()
+            movie_session(a.what, not a.no_screen)
         say()
         say("Use only XAVC HS 4K, XAVC S 4K or XAVC S-I 4K at 24p (23.98p), or 25p on a PAL camera, while it is applied. 29.97p/30p shares")
-        say("  the sensor's tall window and its picture records but its encoder is not set up: do not record it. Do not use 8K, 60p, 120p,")
-        say("  S&Q, the Super 35 / APS-C crop or Proxy Recording.")
+        say("  the sensor set-up and the picture records, so it SHOWS the picture, but its encoder is not set up: it does not record correctly.")
+        say("  8K is off while this is applied. Do not use 60p, 120p, S&Q, the Super 35 / APS-C crop or Proxy Recording.")
         say("If the camera stops or restarts: do NOT pull the battery yet. Set the switch to Still, replug USB and run dump_info, then send camera_private.")
         say("To return to stock: battery out for 10 seconds.")
 

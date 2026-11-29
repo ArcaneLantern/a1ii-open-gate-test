@@ -1,7 +1,8 @@
 {
  "format": 1,
  "kit": "A1 II",
- "title": "A1 II open gate",
+ "title": "A1 II open gate (kit 4.0)",
+ "version": "4.0",
  "subtitle": "Firmware 4.00 · memory only: a cold boot (battery out for 10 seconds) returns the camera to stock",
  "apply": "windows/tools/camera_tests/CT6_memory_read_check/a1m2_apply.py",
  "sessions": "windows/camera_private",
@@ -35,8 +36,7 @@
  "extra": [
   "--no-screen",
   "--no-si",
-  "--no-meta",
-  "--real-rows"
+  "--no-meta"
  ],
  "modes": [
   {
@@ -55,85 +55,39 @@
  "before": [
   "Cold boot the camera (battery out for 10 seconds), then switch it on in stills (the Still/Movie/S&Q switch on Still; P, A, S or M).",
   "SteadyShot OFF. USB Connection Mode: Mass Storage (MSC). Keep the camera switched on from the first step to the last.",
-  "Run test5 first. Afterwards unplug the cable and set Movie; watch for a restart."
+  "Kit v4: run Test6 mode swap only first, then Open gate 3x3. SteadyShot and De-Squeeze Display OFF for the first run.",
+  "After any restart: do NOT pull the battery first; replug USB and run dump_info, then cold boot."
  ],
  "actions": [
   {
-   "name": "Test5 bottom band",
+   "name": "Test6 mode swap only",
    "args": [
-    "test5",
+    "test6",
     "--movie-check"
    ],
-   "text": "KIT v3 TEST 5 (run this FIRST, from a cold boot, SteadyShot OFF): the full-height sensor step with the stock-size picture taken from the BOTTOM of the frame. In MOVIE compare with stock (tripod) at the BOTTOM edge: A) a normal 16:9 picture framed about 9% LOWER, no band, no restart, or B) a purple/black band at the bottom and/or a restart? Then one read-only session."
+   "text": "KIT v4 TEST 6 (run this FIRST, from a cold boot, SteadyShot and De-Squeeze Display OFF): only the sensor mode swap M5 (the 4K modes read the whole sensor 3x3-binned). In MOVIE: a normal, clean 16:9 picture (the middle of the 3:2 frame), no stripes, no restart? Then one read-only session."
   },
   {
-   "name": "Test5 putback",
+   "name": "Test6 putback",
    "args": [
-    "putback-test5"
+    "putback-test6"
    ],
-   "text": "put back test5 (T6). After any other test use open_gate_putback or a cold boot."
+   "text": "put back test6 (M6). After open_gate_3x3 use open_gate_putback or a cold boot."
   },
   {
-   "name": "Test0 sensor band",
+   "name": "Open gate 3x3",
    "args": [
-    "test0",
+    "apply",
     "--movie-check"
    ],
-   "text": "KIT v2 TEST 0 (diagnostic; run 2 showed it moves the read-out, run test5 first now; cold boot, SteadyShot OFF): only the sensor's window registers at full height, everything else stock. Then one read-only session."
-  },
-  {
-   "name": "Test0 putback",
-   "args": [
-    "putback-test0"
-   ],
-   "text": "put back test0 (B6). After any other test use open_gate_putback or a cold boot."
-  },
-  {
-   "name": "Test1 sensor only",
-   "args": [
-    "test1",
-    "--movie-check"
-   ],
-   "text": "KIT v2 TEST 1 (cold boot, SteadyShot OFF): only the sensor step L5 (full-height window, squeezed). Look at the rear screen in Movie: the whole sensor squeezed, no purple/black band, no restart? Then one read-only session."
-  },
-  {
-   "name": "Test2 real rows only",
-   "args": [
-    "test2",
-    "--movie-check"
-   ],
-   "text": "KIT v2 TEST 2 (cold boot, SteadyShot OFF): only the real-rows sensor step R5. Look at the rear screen in Movie: a normal 16:9 picture, no purple/black band, no restart? Then one read-only session."
-  },
-  {
-   "name": "Test3 squeeze hold",
-   "args": [
-    "test3",
-    "--movie-check"
-   ],
-   "text": "KIT v2 TEST 3 (cold boot, SteadyShot OFF): the full state, L5, F16, L16, L19, I19, S16, C19, then one read-only session. Expected to fail like the first run until test0 and test1 are reported."
-  },
-  {
-   "name": "Test4 real rows",
-   "args": [
-    "test4",
-    "--movie-check"
-   ],
-   "text": "KIT v2 TEST 4 (cold boot, SteadyShot OFF): the full state with the real-rows sensor step, R5, L16, L19, I19, S16, C19, then one read-only session."
+   "text": "KIT v4 OPEN GATE (after test6; cold boot, SteadyShot and De-Squeeze Display OFF): the sensor mode swap M5, L16, L19, I19, S16, C19: a 3840x2560 file of the whole 3:2 sensor at 3x3 detail (about 2.9K, upscaled), rear screen 3:2, C3 cycles the de-squeeze preview. Then one read-only session in Movie."
   },
   {
    "name": "Open gate putback",
    "args": [
     "putback"
    ],
-   "text": "put every step back to stock (after test1, test3 or kit v1's apply; steps that find stock say NOTHING TO DO)."
-  },
-  {
-   "name": "Open gate putback real rows",
-   "args": [
-    "putback",
-    "--real-rows"
-   ],
-   "text": "put every step back to stock after test2 or test4."
+   "text": "put the open_gate_3x3 state back to stock (C20, S17, I20, L20, L17, M6; steps that find stock say NOTHING TO DO)."
   },
   {
    "name": "Screen putback",
@@ -141,6 +95,82 @@
     "screen-putback"
    ],
    "text": "put back only the rear-screen and C3 steps."
+  },
+  {
+   "name": "Diag test5 bottom band",
+   "args": [
+    "test5",
+    "--movie-check"
+   ],
+   "text": "DIAGNOSTIC (kit v3 test 5; run 3: restarted): the full-height 4K sensor step with the stock-size picture taken from the BOTTOM of the frame. Then one read-only session."
+  },
+  {
+   "name": "Diag test5 putback",
+   "args": [
+    "putback-test5"
+   ],
+   "text": "put back the diagnostic test5 (T6)."
+  },
+  {
+   "name": "Diag test0 sensor band",
+   "args": [
+    "test0",
+    "--movie-check"
+   ],
+   "text": "DIAGNOSTIC (kit v2 test 0; run 2: the read-out moved): only the sensor's window registers at full height, everything else stock. Then one read-only session."
+  },
+  {
+   "name": "Diag test0 putback",
+   "args": [
+    "putback-test0"
+   ],
+   "text": "put back the diagnostic test0 (B6)."
+  },
+  {
+   "name": "Diag test1 sensor only",
+   "args": [
+    "test1",
+    "--movie-check"
+   ],
+   "text": "DIAGNOSTIC (kit v2 test 1): only the 4K sensor step L5 (full-height window, squeezed). Then one read-only session."
+  },
+  {
+   "name": "Diag test2 real rows only",
+   "args": [
+    "test2",
+    "--movie-check"
+   ],
+   "text": "DIAGNOSTIC (kit v2 test 2): only the real-rows 4K sensor step R5. Then one read-only session."
+  },
+  {
+   "name": "Diag test3 squeeze hold",
+   "args": [
+    "test3",
+    "--movie-check"
+   ],
+   "text": "DIAGNOSTIC (kit v2 test 3 = run 1's state, restarted): L5, F16, L16, L19, I19, S16, C19, then one read-only session."
+  },
+  {
+   "name": "Diag test4 real rows",
+   "args": [
+    "test4",
+    "--movie-check"
+   ],
+   "text": "DIAGNOSTIC (kit v2 test 4): the full state with the real-rows sensor step, R5, L16, L19, I19, S16, C19, then one read-only session."
+  },
+  {
+   "name": "Diag putback test3",
+   "args": [
+    "putback-test3"
+   ],
+   "text": "put back the diagnostic test1 or test3 state (C20, S17, I20, L20, L17, F17, L6)."
+  },
+  {
+   "name": "Diag putback test4",
+   "args": [
+    "putback-test4"
+   ],
+   "text": "put back the diagnostic test2 or test4 state (C20, S17, I20, L20, L17, R6)."
   }
  ]
 }

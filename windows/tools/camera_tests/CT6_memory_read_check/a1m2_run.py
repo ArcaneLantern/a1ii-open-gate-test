@@ -38,8 +38,8 @@ import ct6_level1_run as R  # noqa: E402
 
 FIRMWARE, MODEL, BUILD = "4.00", "ILCE-1M2", "a1m2_400"
 S3 = HERE / "helper_a1m2"                      # this kit's folder (the name S3 is kept from s3_run.py)
-PINS = {"check": ("libJit_a1m2_check.so", "2144f71fc0b82572cb620d71da59279b04059b5bdcb8b1abc8b957d4abe617e2"),      # a1m2read_v3 (kit v3, 2026-11-27)
-        "dump": ("libJit_a1m2_dump.so", "0c37bd6f104d57b457dbbfc1d4a980c6030e617e5fe7361bf391b9837008b45e")}       # + the two logs
+PINS = {"check": ("libJit_a1m2_check.so", "497e89023505120cd80209f0b6dd9156622a9a18039b4307bdcc5aca91e4878e"),      # a1m2read_v4 (kit v4, 2026-11-29)
+        "dump": ("libJit_a1m2_dump.so", "c13e34e3ffc3aa84f321f508c5ab5c787b7e5e0f1bf48a99b926eaa7090a798b")}       # + the kernel log, the real view page
 LEVELS = {"check": 101, "dump": 102}              # numbers outside the A7 IV runner's own levels: none of its level-specific code runs
 # THE WRITE STEPS. Each is one library built from the A7 IV helper's write code with this camera's tables (helper_a1m2/build_a1m2_write.sh).
 # They change the running camera's memory until a cold boot. They are run through a1m2_apply.py, never by a launcher of the read-only kit.
@@ -65,6 +65,12 @@ WRITE_STEPS = {
     "T5": ("libJit_a1m2_T5.so", "479d1c891d4dde1b850821b6aba79644f0242ca468795c9403850a858aa9e319",
            "apply the diagnostic sensor step ogbb_a1m2_v1 (full-height sensor window, the stock-size picture taken from the bottom of the frame: test5)"),
     "T6": ("libJit_a1m2_T6.so", "d54ff344b3c886b2da6d1e81d1ca97739958340836c5aab5a2f47fa1e929a7af", "put back the diagnostic sensor step ogbb_a1m2_v1"),
+    # M5/M6 (kit v4): ogm2_a1m2_v1 = the SENSOR MODE SWAP: the four 4K movie modes get the 3x3-binned full-height live-view mode 0x5020's sensor
+    # set-up (column map 2 -> 8, its table rows, both timing tables, geometry) and picture records rebuilt for its 2888x1928 frame (first scaler
+    # 1:1, front end 2880x1920): the whole sensor at about 2.9K detail. Runs 1-3 showed the 4K sensor mode never gives a taller frame.
+    "M5": ("libJit_a1m2_M5.so", "998661f35b5d0b291447030e927610313e89dc8647bdf3ff8f35cc966261f9f6",
+           "apply the sensor mode swap ogm2_a1m2_v1 (the 4K modes read the whole sensor 3x3-binned, 2880x1920: 16 sites and the four stored records)"),
+    "M6": ("libJit_a1m2_M6.so", "95fc17103578807d7e962a385d7cfb11319ff433e32498598a5958df03274a4a", "put back the sensor mode swap ogm2_a1m2_v1"),
     "L16": ("libJit_a1m2_L16.so", "2f09b46b607794fae3479d9bef9f8aad228546012ab145a859025f3a74acbfba", "apply the output size outsz2560_a1m2_v1 (one word)"),
     "L17": ("libJit_a1m2_L17.so", "2f5516ddd577bcc679120a4fef68fe3acc6ff3c292ab28daa238c9c031b56ab4", "put back the output size outsz2560_a1m2_v1"),
     # F16/F17 (kit v2): fehold_a1m2_v1, one code word of the resize set-up 0x521438: the first-scaler override 0xbceed4 is never applied, so the
@@ -89,7 +95,7 @@ WRITE_STEPS = {
     "C20": ("libJit_a1m2_C20.so", "c3167a72f599033619ca3171c8d77822632934833e158c1d1f78d2e1f7a78c38", "put back the C3 preview routine lcdcycle_a1m2_v1"),
 }
 PINS.update({k: v[:2] for k, v in WRITE_STEPS.items()})
-LEVELS.update({k: {"L": 200, "S": 300, "C": 400, "N": 500, "I": 700, "R": 800, "F": 900, "B": 1000, "T": 1100}[k[0]] + int(k[1:]) for k in WRITE_STEPS})
+LEVELS.update({k: {"L": 200, "S": 300, "C": 400, "N": 500, "I": 700, "R": 800, "F": 900, "B": 1000, "T": 1100, "M": 1200}[k[0]] + int(k[1:]) for k in WRITE_STEPS})
 WHICH = "check"
 DESIGN_MODES = ("0x820", "0x2820", "0x8c0", "0x28c0")
 
@@ -122,7 +128,33 @@ def expected():
 # ------------------------------------------------------------ reading a result
 
 LOG_BLOCK = re.compile(rb"^== (klog|camlog_last|camlog_first) at (0x[0-9a-f]+) raw (\d+) bytes follow\n", re.M)
-LOG_WORDS = ("CamCore", "AIF", "S-Ele", "memsize", "force exception", "Lost CAMOUT", "Refresh ng")
+LOG_WORDS = ("REMOTE Exception", "WARMBOOT", "CamCore", "AIF", "S-Ele", "memsize", "force exception", "Lost CAMOUT", "Refresh ng")
+VIEW_ADDR = 0x1612C84          # kit v4: the resize set-up's view = r1 of the call 0x527074 = sb + 0x1eac, sb = 0x1610dd8 (0x526e16)
+MODE_SWAP = "ogm2_a1m2_v1"     # kit v4: the sensor mode swap (M5)
+
+
+def kit_design(name):
+    """A design file of this kit (modding/designs beside the tools, as published), or None when it is not there."""
+    try:
+        return json.loads((HERE.parents[1] / "modding" / "designs" / (name + ".json")).read_text(encoding="utf8"))
+    except (OSError, ValueError):
+        return None
+
+
+def mode_swap_sites(sites, other):
+    """Kit v4: how many of the sites this check shares with the mode swap (M5) hold its bytes (the check's own design is L5's: after M5
+    those sites read OTHER, and their bytes are in the result). None without the design file."""
+    m2 = kit_design(MODE_SWAP)
+    if not m2:
+        return None
+    new = {int(q["addr"], 16): bytes.fromhex(q["new"]) for q in m2["patches"]}
+    held = shared = 0
+    for st in sites:
+        a = int(st["address"], 16)
+        if a in new and len(new[a]) == st["length"]:
+            shared += 1
+            held += st["name"] in other and other[st["name"]] == new[a]
+    return {"held": held, "shared": shared}
 
 
 def split_logs(data):
@@ -145,7 +177,7 @@ def log_lines(logs, limit=40):
     """The log lines that say why the camera core refreshed or restarted (CamCore, AIF, S-Ele, memsize ...): camera core first, then the
     kernel log; each line once, non-printing bytes dropped."""
     out = []
-    for name in ("camlog_first", "camlog_last", "klog"):
+    for name in ("camlog_first", "camlog_last", "klog"):        # kit v4's dump copies the kernel log only
         blob = logs.get(name, b"")
         for raw in re.split(rb"[\r\n\x00]+", blob):
             ln = "".join(ch for ch in raw.decode("utf8", "replace") if " " <= ch <= "~").strip()
@@ -189,6 +221,7 @@ def check_result(data):
           "avcam_guards": [ln for ln in lines if ln.startswith("guard ")], "problem_lines": [ln for ln in lines if ln.startswith("!!")],
           "pages": len(pages)}
     s3["stored_records"] = stored_record_states(sites, other)
+    s3["mode_swap_sites"] = mode_swap_sites(sites, other)
     cmd = re.search(r"== file /proc/cmdline\n(.*?)\n== end", text, re.S)
     ver = re.search(r"== file /proc/version\n(.*?)\n== end", text, re.S)
     s3["kernel_command_line"], s3["kernel_version"] = (cmd.group(1).strip() if cmd else None), (ver.group(1).strip() if ver else None)
@@ -207,7 +240,11 @@ def record_state(mode, rec):
     """What one stored record holds at the design's offsets: stock, applied (L5) or applied real rows (R5), and in which timing variant
     (NTSC 60 Hz / PAL 50 Hz)."""
     ref = reference()
-    for label, sr in (("applied", ref["stored_records_design"][mode]), ("applied real rows", ref["stored_records_design_real_rows"][mode])):
+    m2 = kit_design(MODE_SWAP)
+    pairs = [("applied", ref["stored_records_design"][mode]), ("applied real rows", ref["stored_records_design_real_rows"][mode])]
+    if m2 and mode in m2["stored_records"]:
+        pairs.append(("mode swap M5", m2["stored_records"][mode]))            # kit v4
+    for label, sr in pairs:
         offs = [int(x, 16) for x in sr["offsets_that_differ"]]
         got = bytes(rec[k] for k in offs)
         for v in ("ntsc", "pal"):
@@ -294,10 +331,11 @@ def decode_pages(pages):
     t = mem(int(ref["size_table_address"], 16), 128)
     if t is not None:
         out["size_table"] = [list(struct.unpack_from("<HHI", t, 8 * k)) for k in range(16)]
-    # kit v2: the resize set-up's view 0x16237b0 (0x521438 fills it; the caller 0x527062): flag +5 (the override is called when set), crop
-    # +0x38/+0x3a, first-scaler size +0x3c/+0x3e (what the second scaler is told it gets), output +0x40/+0x42, drive mode +0x44; and the margin
-    # table 0x1951514 +0xa..+0x18 with its switch word 0x1951e58 (non-zero: margin 0)
-    v = mem(0x16237B0, 0x54)
+    # the resize set-up's view (0x521438 fills it; kit v4: the view is r1 of the call 0x527074 = 0x1612c84, not 0x16237b0, the object in
+    # r0 that kits v2/v3 decoded by mistake): flag +5 (the override is called when set), crop +0x38/+0x3a, first-scaler size +0x3c/+0x3e
+    # (what the second scaler is told it gets), output +0x40/+0x42, drive mode +0x44; and the margin table 0x1951514 +0xa..+0x18 with its
+    # switch word 0x1951e58 (non-zero: margin 0)
+    v = mem(VIEW_ADDR, 0x54)
     if v is not None:
         hh = lambda o: list(struct.unpack_from("<HH", v, o))
         out["resize_view"] = {"flag_override": v[5], "flags_0_6": list(v[:7]), "crop": hh(0x38), "first_scaler": hh(0x3C), "output": hh(0x40),
@@ -368,7 +406,7 @@ def run_helper(data):
     try:
         import emu_a1m2
     except Exception:
-        text = "a1m2read a1m2read_v3 %s for ILCE-1M2 4.00; read-only\n== file /proc/version\nLinux (simulated)\n\n== end 18 bytes\n== summary\nVERDICT READY (canned)\n== done\n" % WHICH
+        text = "a1m2read a1m2read_v4 %s for ILCE-1M2 4.00; read-only\n== file /proc/version\nLinux (simulated)\n\n== end 18 bytes\n== summary\nVERDICT READY (canned)\n== done\n" % WHICH
         return text.encode(), "canned"
     r, text = emu_a1m2.run(bytes(data))
     if r.bad:
@@ -433,11 +471,24 @@ def selftest(lib):
                   and "panel_types" in dp and "c3_ratio_constants" in dp,
                   "dump: the display pages decode (fit word, the 7 screen words, panel types, the C3 ratio constants)")
             lg = r.get("result", {}).get("_logs", {})
-            check(f.get("logs") == {"klog": 0x40000, "camlog_last": 0x2000, "camlog_first": 0xA020} and len(lg.get("klog", b"")) == 0x40000
-                  and len(f.get("log_headers", [])) == 3 and all("as expected" in ln for ln in f["log_headers"])
-                  and any("CamCore: AIF0 out[3840x2560] > memsize[3840x2462]" in ln for ln in f.get("log_lines", []))
-                  and f["log_lines"][0].startswith("camlog_first: "),
-                  "dump (kit v3): the kernel log and the camera core's two log areas are cut out by their byte counts, the CamCore lines found")
+            check(f.get("logs") == {"klog": 0x40000} and len(lg.get("klog", b"")) == 0x40000 and not f.get("log_headers")
+                  and any("REMOTE Exception detected:irq93" in ln for ln in f.get("log_lines", [])),
+                  "dump (kit v4): the kernel log is cut out by its byte count and its REMOTE Exception line is found")
+            rv = d.get("resize_view")
+            v4k = {"mode": "0x8c0", "crop": [4320, 2430], "first_scaler": [4320, 2430], "output": [3840, 2160]}
+            vm2 = {"mode": "0x8c0", "crop": [2880, 1920], "first_scaler": [2880, 1920], "output": [3840, 2560]}
+            check(rv is not None and not view_plausible(rv) and view_plausible(v4k) and view_plausible(vm2)
+                  and not view_plausible(dict(v4k, mode="0x11ef414", crop=[22308, 353], output=[2592, 500])),
+                  "dump (kit v4): the view at 0x1612c84 decodes; stills words are not judged, a 4K or a mode-swap view is")
+            check(f.get("mode_swap_sites") == {"held": 0, "shared": 10} and kit_design(MODE_SWAP) is not None,
+                  "dump (kit v4): the mode swap's design is beside the tools; a stock camera holds none of its 10 shared sites")
+            import emu_a1m2                                  # the dump on a model A1 II holding the mode swap (M5), PAL and NTSC
+            for system in ("ntsc", "pal"):
+                er, _ = emu_a1m2.run(bytes(lib), applied=True, sensor=MODE_SWAP, screen=False, system=system)
+                g = check_result(er.writes.get(emu_a1m2.E.RESULT, b""))["s3"]
+                check(not er.bad and g.get("mode_swap_sites") == {"held": 10, "shared": 10} and not g["ready"]
+                      and g.get("stored_records") == {m: "mode swap M5 (%s)" % system.upper() for m in DESIGN_MODES},
+                      "dump (kit v4) on a camera holding M5 (%s): all 10 shared sites and the four stored records read as the mode swap, NOT READY" % system.upper())
     s, sim, stopped = R.simulate(lib, R.body_run, files={R.LIB_PATH.decode(): b"someone else's"})
     check(stopped and W not in R.sent(s) and D not in R.sent(s), "a foreign libJit.so on the camera: stops, nothing written, nothing deleted")
     s, sim, stopped = R.simulate(lib, R.body_run, files={"/tmp_wbshd/readcheck_result.txt": b"old"})
@@ -454,8 +505,10 @@ def selftest(lib):
 
 def view_plausible(rv):
     """The resize view's words are judged only when they are those of a 4K movie mode: drive mode 0x820/0x2820/0x8c0/0x28c0, a crop
-    4,320 or 4,332 wide and 2,000 to 3,000 high, an output of 3840x2160 or 3840x2560 and a first-scaler size no wider than the crop."""
-    return (rv["mode"] in DESIGN_MODES and rv["crop"][0] in (4320, 4332) and 2000 <= rv["crop"][1] <= 3000 and tuple(rv["output"]) in ((3840, 2160), (3840, 2560))
+    4,320 or 4,332 wide and 2,000 to 3,000 high (kit v4: or the mode swap's 2,880 / 2,888 wide and 1,800 to 2,000 high), an output of
+    3840x2160 or 3840x2560 and a first-scaler size no wider than the crop."""
+    crop_ok = (rv["crop"][0] in (4320, 4332) and 2000 <= rv["crop"][1] <= 3000) or (rv["crop"][0] in (2880, 2888) and 1800 <= rv["crop"][1] <= 2000)
+    return (rv["mode"] in DESIGN_MODES and crop_ok and tuple(rv["output"]) in ((3840, 2160), (3840, 2560))
             and 1920 <= rv["first_scaler"][0] <= rv["crop"][0] and 1080 <= rv["first_scaler"][1] <= 3000)
 
 
@@ -474,13 +527,17 @@ def report(session, facts, which):
     if f.get("logs") or f.get("log_headers"):           # kit v3 (dump): what the camera core and the kernel printed, first
         lines.append("logs copied: %s" % (", ".join("%s %d bytes" % kv for kv in f.get("logs", {}).items()) or "none"))
         lines += ["  " + ln for ln in f.get("log_headers", [])]
-        lines += (["log lines (CamCore / AIF / S-Ele / memsize ...), camera core first:"] + ["  " + ln for ln in f["log_lines"]]
-                  if f.get("log_lines") else ["log lines: none with CamCore / AIF / S-Ele / memsize"])
+        lines += (["log lines (REMOTE Exception / WARMBOOT / S-Ele / memsize ...: a REMOTE Exception means the camera core restarted):"]
+                  + ["  " + ln for ln in f["log_lines"]] if f.get("log_lines") else ["log lines: none with REMOTE Exception / WARMBOOT / S-Ele / memsize"])
     lines += ["identity: %d same, %d differ" % (f["identity_same"], f["identity_differs"]),
               "kernel: %s" % f["kernel_version"], "command line: %s" % f["kernel_command_line"]]
     for s in f["coprocessor_sites"]:
         lines.append("  coprocessor %-22s %s len %-4d %s%s" % (s["name"], s["address"], s["length"], s["state"], "" if s["shown"] is None else "  (" + s["shown"] + ")"))
     lines.append("stored records of the four open-gate modes: " + ", ".join("%s %s" % kv for kv in f.get("stored_records", {}).items()))
+    ms = f.get("mode_swap_sites")
+    if ms:
+        lines.append("mode swap %s (M5, kit v4): %d of the %d sites this check shares with it hold its bytes%s"
+                     % (MODE_SWAP, ms["held"], ms["shared"], " (the mode swap is applied: the check then says NOT READY, as expected)" if ms["held"] == ms["shared"] else ""))
     lines += ["  " + ln for ln in f["libmpr_sites"]] + ["  " + ln for ln in f["avcam_guards"]]
     lines.append("  av-cam.bin sites: %d stock, %d target, %d other" % (f["avcam_stock"], f["avcam_target"], f["avcam_other"]))
     lines += ["problem lines:"] + ["  " + ln for ln in f["problem_lines"]] if f["problem_lines"] else ["no problem lines"]
@@ -508,20 +565,22 @@ def report(session, facts, which):
             lines.append("movie size table: " + "; ".join("%dx%d id %#x" % tuple(r) for r in d["size_table"]))
         rv = d.get("resize_view")
         if rv and not view_plausible(rv):              # kit v3: in stills (or any state but a 4K movie mode) these words are something else
-            lines.append("resize view 0x16237b0: view not in the 4K movie state (mode %s, crop %dx%d, output %dx%d): not judged"
+            lines.append("resize view 0x1612c84: view not in the 4K movie state (mode %s, crop %dx%d, output %dx%d): not judged"
                          % (rv["mode"], *rv["crop"], *rv["output"]))
         elif rv:
             st = {s["name"]: s["state"] for s in f["coprocessor_sites"]}
             rec = st.get("record_8c0_left", "")
             mat = st.get("matrix_half", "")
-            if rec.startswith("TARGET") or rec.startswith("STOCK"):
+            if ms and ms["shared"] and ms["held"] == ms["shared"]:
+                deliver = [2880, 1920]                 # kit v4, ogm2_a1m2_v1: the 3x3 frame's front end, first scaler 1:1
+            elif rec.startswith("TARGET") or rec.startswith("STOCK"):
                 deliver = [4320, 2430]                 # stock and ogsq_a1m2_v1: the first scaler gives 4320 x 2430
             elif rec.startswith("OTHER") and mat.startswith("TARGET"):
                 deliver = [4320, 2880]                 # ogh2880_a1m2_v1 (real rows): 4320 x 2880
             else:
                 deliver = None
             agree = deliver is not None and rv["first_scaler"] == deliver
-            lines.append("resize view 0x16237b0 (kit v2): override flag %d, crop %dx%d, first-scaler size %dx%d, output %dx%d, mode %s"
+            lines.append("resize view 0x1612c84 (kit v4): override flag %d, crop %dx%d, first-scaler size %dx%d, output %dx%d, mode %s"
                          % (rv["flag_override"], *rv["crop"], *rv["first_scaler"], *rv["output"], rv["mode"]))
             lines.append("  the picture records deliver %s: %s" % ("%dx%d" % tuple(deliver) if deliver else "(unknown records)",
                          "the view AGREES" if agree else "the view DIFFERS (the second scaler would wait for rows that do not come)" if deliver else "not compared"))
@@ -576,7 +635,7 @@ def main():
     ap.add_argument("--remove-only", action="store_true")
     ap.add_argument("--clear-result", metavar="SHA256", help="first delete the result file of an earlier run from the RAM disk, only if its SHA-256 is this")
     ap.add_argument("--firmware-shown")
-    ap.add_argument("--writes-memory", action="store_true", help="needed for a write step (L5, L6, R5, R6, B5, B6, T5, T6, F16, F17, L16, L17, L19, L20, N19, I19, I20, S16, S17, C19, C20): it changes the running camera's memory")
+    ap.add_argument("--writes-memory", action="store_true", help="needed for a write step (L5, L6, R5, R6, B5, B6, T5, T6, M5, M6, F16, F17, L16, L17, L19, L20, N19, I19, I20, S16, S17, C19, C20): it changes the running camera's memory")
     a = ap.parse_args()
     if a.which in WRITE_STEPS and a.go and not (a.dry_run or a.selftest) and not a.writes_memory:
         raise SystemExit("%s is a write step: %s. It needs --writes-memory as well. Use a1m2_apply.py. Nothing was sent." % (a.which, WRITE_STEPS[a.which][2]))
@@ -607,7 +666,7 @@ def main():
                 pages = facts.pop("_pages", {})
                 for addr, (name, blob) in sorted(pages.items()):
                     session.save_bytes("cp_%s_%08x.bin" % (name, addr), blob)
-                for name, blob in sorted(facts.pop("_logs", {}).items()):          # kit v3: klog.bin, camlog_first.bin, camlog_last.bin
+                for name, blob in sorted(facts.pop("_logs", {}).items()):          # klog.bin (kit v3 also camlog_first.bin, camlog_last.bin)
                     session.save_bytes("%s.bin" % name, blob)
                 report(session, facts, a.which)
         finally:

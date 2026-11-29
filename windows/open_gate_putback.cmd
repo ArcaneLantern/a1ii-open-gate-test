@@ -1,7 +1,10 @@
 @echo off
-rem A1 II (firmware 4.00): put every step back to stock (after test1, test3 or kit v1's apply; steps that find stock say NOTHING TO DO).
+set "VERSION=4.0"
+title A1 II open gate putback - kit %VERSION%
+rem A1 II (firmware 4.00): put the open_gate_3x3 state back to stock (C20, S17, I20, L20, L17, M6; steps that find stock say NOTHING TO DO).
 rem WRITES into the camera's memory (not firmware, not settings). A cold boot (battery out for 10 seconds) returns it to stock; whether the power switch alone does on the A1 II is not known.
 cd /d "%~dp0"
+echo ==== A1 II open gate putback, kit %VERSION%: a1m2_apply.py putback (61e56b8f44f6); I20 0390c917 L20 93c9a642 L17 2f5516dd M6 95fc1710 C20 c3167a72 S17 3849213c ====
 if not exist ".venv\Scripts\python.exe" (
   echo Python environment missing: run setup.cmd first.
   pause
@@ -9,4 +12,5 @@ if not exist ".venv\Scripts\python.exe" (
 )
 ".venv\Scripts\python.exe" -I -B "tools\camera_tests\CT6_memory_read_check\a1m2_apply.py" putback %*
 echo.
+echo (A1 II open gate putback, kit %VERSION%, finished)
 pause

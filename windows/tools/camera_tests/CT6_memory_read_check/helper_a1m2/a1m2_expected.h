@@ -282,7 +282,7 @@ static const unsigned char B276[] = {6,14,129,82};
 static const unsigned char B277[] = {6,64,129,82};
 static const unsigned char B278[] = {6,14,129,82};
 static const unsigned char B279[] = {6,64,129,82};
-#define A1M2_LABEL "a1m2read_v3"
+#define A1M2_LABEL "a1m2read_v4"
 #define CP_LO 0xc0000U
 #define CP_HI 0x2700000U
 #define AVCAM_PHYS 0x401000000UL
@@ -467,8 +467,9 @@ static const struct dump_range dump_ranges[] = {
     {"resizestate", 0x194f000, 2},
     {"resizework", 0x1626000, 1},
     {"paneltype", 0x1a1c000, 1},
-    {"view", 0x1623000, 1},
+    {"rsobject", 0x1623000, 1},
     {"margin", 0x1951000, 1},
+    {"view", 0x1612000, 1},
     {"display0", 0x1fa000, 1},
     {"display1", 0xf82000, 1},
 };
