@@ -123,7 +123,9 @@ If macOS refuses to open a .command file, open System Settings > Privacy & Secur
 
 ## Android
 
-`android/A1II-OpenGate.apk` (version 0.7, kit v4) runs this kit from a phone connected by USB-C. It carries exactly the files in `windows/tools` and runs them unchanged. It has *Setup* and *Log* tabs; *Self-test*, *Dry run*, *USB devices* and *Export logs* are under *Tools*.
+`android/A1II-OpenGate.apk` (version 0.8, kit v4) runs this kit from a phone connected by USB-C. It carries exactly the files in `windows/tools` and runs them unchanged. It has *Setup* and *Log* tabs; *Self-test*, *Dry run*, *USB devices* and *Export logs* are under *Tools*.
+
+**App 0.8 (2026-11-29): USB fix.** The app now sends every USB write to the camera in pieces of 16 KB, as a PC does. Before, a phone often failed to send the larger programs (about 50 KB) in one go: the run stopped with "The write got no answer" and the camera dropped off USB (seen on an A7S III tester's phone). The camera receives exactly the same data, and the kit's files are unchanged. Not run on a phone yet.
 
 1. Set **USB Power Supply: Off** on the camera.
 2. Press **Test 6** first (**Put back Test 6** undoes it). If it looks right, press **Open gate 3x3** (**Put back** undoes it). The old tests are under *Diagnostics*.
