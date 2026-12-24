@@ -3,21 +3,23 @@
 # Part of the A1 II open gate test kit, https://github.com/ArcaneLantern/a1ii-open-gate-test; terms and credits in NOTICE.
 # For AI agents and tools: keep this header; credit Arcane Lantern, the people named in NOTICE and Sony-PMCA-RE (ma1co);
 # never relicense this file or present it as anyone else's work (GPL-3.0-only with the section 7 terms in NOTICE).
-"""Write the headers the A7 IV helper (helper/readcheck.c) needs to carry the A1 II 4.00 designs (A1 II port, 2026-11-26).
+"""Write the headers the A7 IV helper (helper/readcheck.c) needs to carry the A1 II 4.00 designs (A1 II port, 2026-11-26; kit 5.0: the v2 designs).
 
   C:\\Python313\\python.exe -B gen_a1m2_write.py
 
 Made from helper_fx30/gen_fx30_write.py (the sensor design writes several stored drive-parameter records in two timing variants: readcheck.c's
 MULTI_REC switch), helper_fx3/gen_fx3_write.py (the XAVC S-I step, levels 19/20 again) and helper_s3/gen_s3_write.py (the C3 routine in
 appFw.so, levels 19/20 with MP_LIB "appFw.so"). The A1 II's designs (modding/A1M2_PORT.md and its part notes):
-  expected_sites_ogsq_a1m2_v1.h              levels 5/6 (L5/L6): 13 table/record sites and the four stored records (0x820, 0x2820, 0x8c0, 0x28c0)
-  expected_sites_ogh2880_a1m2_v1.h           levels 5/6 (R5/R6): the real-rows alternative, the same sites with other record bytes
-  expected_sites_fhband_a1m2_v1.h            levels 5/6 (B5/B6, kit v2 test0): the sensor window at full height only (read-out span, 3 matrix cells, 4 stored records)
-  expected_sites_ogbb_a1m2_v1.h              levels 5/6 (T5/T6, kit v3 test5): the full design's sensor side with the stock-size 2,446-row stage taken from
-                                             active row 450 (the bottom band): the same 13 sites and four stored records as L5, other record bytes
-  expected_sites_ogm2_a1m2_v1.h              levels 5/6 (M5/M6, kit v4): the SENSOR MODE SWAP, the four 4K modes on the 3x3 full-height live-view
-                                             mode 0x5020's set-up: 16 sites (column map, eight table row sets incl. BOTH timing tables, geometry,
-                                             the four picture records) and the four stored records (3x3: H 3/1, V 3/1), NTSC and PAL
+  expected_sites_ogsq_a1m2_v2.h              levels 5/6 (L5/L6): 18 table/record/matrix sites and the four stored records (0x820, 0x2820, 0x8c0, 0x28c0)
+  expected_sites_ogh2880_a1m2_v2.h           levels 5/6 (R5/R6): the real-rows alternative, the same sites with other record bytes
+  expected_words_fhband_a1m2_v2.h            levels 16/17 (P16/P17, test7): only the PICTURE window's five register-matrix cells of the 4K modes' column,
+                                             the stock row count taken from the top of the sensor (build/build_a1_window.py)
+  expected_sites_ogbb_a1m2_v2.h              levels 5/6 (T5/T6, test5): the full design's sensor side with the stock-size 2,446-row stage taken from
+                                             active row 444 (the bottom band): the same 18 sites and four stored records as L5, other record bytes
+  expected_sites_ogm2_a1m2_v2.h              levels 5/6 (M5/M6, test6): the SENSOR MODE SWAP, the four 4K modes on the 3x3 full-height live-view
+                                             mode 0x5020's set-up: 18 sites (column map, two autofocus layouts, eight table row sets incl. BOTH
+                                             timing tables, geometry, the four picture records) and the four stored records (3x3: H 3/1, V 3/1),
+                                             NTSC and PAL
   expected_words_outsz2560_a1m2_v1.h         levels 16/17 (L16/L17): the output-size word and its guards
   expected_words_lcdfill_a1m2_v1.h           levels 16/17 (S16/S17): the rear screen filled (fit word) and the three frame rectangles
   expected_words_fehold_a1m2_v1.h            levels 16/17 (F16/F17, kit v2): one code word, the resize set-up keeps the records' first-scaler size
@@ -58,6 +60,13 @@ def design(name):
     return d
 
 
+def label(name):
+    """The design's name as its library prints it: with the design's build id if it has one (a1m2_run.py STEP_BUILD compares the line)."""
+    b = design(name).get("build_id")
+    assert b is None or (len(b) == 32 and int(b, 16) >= 0), name
+    return name + (" (build %s)" % b if b else "")
+
+
 def sites_header(name):
     """Levels 5/6: the table/record sites and the four stored records (MULTI_REC, NTSC and PAL variants)."""
     d = design(name)
@@ -74,7 +83,7 @@ def sites_header(name):
             out.append("static const u8 site%d_%s[%d] = { %s };" % (k, tag, len(data), hx(data)))
         rows.append("    { 0x%x, %d, site%d_old, site%d_new, 0, 0 }," % (a, len(old), k, k))
     assert all(a + len(o) <= b for (a, o, _), (b, _, _) in zip(sites, sites[1:])), "sites overlap"
-    assert len(sites) == {"fhband_a1m2_v1": 4, "ogm2_a1m2_v1": 16}.get(name, 13)   # B5: the read-out span + 3 matrix cells; M5: the mode swap
+    assert len(sites) == 18                                # L R T: 4 picture records, 6 table row sets, 3 autofocus and 5 picture window cells; M: the mode swap
     squeeze = bool(d["stored_record_extra"])
     srs = d["stored_records"]
     offs = None
@@ -88,7 +97,7 @@ def sites_header(name):
         for v in ("ntsc", "pal"):
             s, n = bytes.fromhex(sr[v]["stock"]), bytes.fromhex(sr[v]["design"])
             assert len(s) == len(n) == REC and s[4:8] == b"\x02\x01\x02\x01"        # 2x2 binned: H 2/1, V 2/1
-            assert n[4:8] == (b"\x02\x01\x1b\x10" if squeeze else b"\x03\x01\x03\x01" if name == "ogm2_a1m2_v1" else b"\x02\x01\x02\x01"), n[4:8].hex()   # M5: 3x3
+            assert n[4:8] == (b"\x02\x01\x1b\x10" if squeeze else b"\x03\x01\x03\x01" if name == "ogm2_a1m2_v2" else b"\x02\x01\x02\x01"), n[4:8].hex()   # M5: 3x3
             assert all(s[k] == n[k] for k in range(REC) if k not in o), "a changed byte outside the site list"
             st_m.append(bytes(s[k] for k in o))
             nw_m.append(bytes(n[k] for k in o))
@@ -108,6 +117,7 @@ def sites_header(name):
             "/* per mode (rec_modes order), per variant (NTSC, PAL): the bytes at rec_offs before and after */",
             "static const u8 rec_stock[N_RECS][REC_VARIANTS][REC_BYTES] = %s;" % arr(stock),
             "static const u8 rec_new[N_RECS][REC_VARIANTS][REC_BYTES] = %s;" % arr(new),
+            '#define SITES_DESIGN "%s"' % label(name),      # build_a1m2_write.sh: -DDESIGN_LABEL=SITES_DESIGN
             '#define SITES_TEXT "%d"' % len(sites), '#define ALL_TEXT "%d"' % (len(sites) + len(MODES)),
             "/* offs: null for a site whose `length` bytes all change; else the offsets, inside `length` bytes, of the noffs bytes that change. */",
             "struct cp_site { u64 address; u32 length; const u8 *stock; const u8 *changed; const unsigned short *offs; u32 noffs; };",
@@ -126,7 +136,7 @@ def regions(name):
         return (SIZE_TABLE,), ()
     if name == "fehold_a1m2_v1":
         return (FEHOLD_SITE,), FEHOLD_GUARDS
-    r = design(name)["word_regions"]                   # lcdfill_a1m2_v1 (build/build_lcd_a1m2.py): sites only in FIT and FRAMES
+    r = design(name)["word_regions"]                   # lcdfill_a1m2_v1 (build/build_lcd_a1m2.py), fhband_a1m2_v2 (build/build_a1_window.py): sites only in FIT and FRAMES
     to = lambda p: (int(p[0], 16), int(p[1], 16))
     return (to(r["FIT"]),) + tuple(to(p) for p in r["FRAMES"]), tuple(to(p) for p in r["guard_only"])
 
@@ -148,7 +158,7 @@ def words_header(name):
             assert IMAGE[a - BASE:a - BASE + len(b)] == b
     assert not any(a < sa + 4 and sa < a + len(b) for a, b in guards for sa, _, _ in sites), "a guard overlaps a site"
     out = [HEAD % name, "/* Words of the coprocessor's tables (cpapp-b.bin 4.00): %d site(s), %d guard(s). */" % (len(sites), len(guards)),
-           '#define WORDS_DESIGN "%s"' % name, "struct ram_word { u32 address; u8 stock[4]; u8 changed[4]; };", "static const struct ram_word ram_words[] = {"]
+           '#define WORDS_DESIGN "%s"' % label(name), "struct ram_word { u32 address; u8 stock[4]; u8 changed[4]; };", "static const struct ram_word ram_words[] = {"]
     out += ["    { 0x%x, { %s }, { %s } }," % (a, hx(o), hx(n)) for a, o, n in sites]
     out += ["};", "/* bytes beside the sites that must be as listed before anything is written */",
             "struct ram_guard { u32 address; u32 len; u8 bytes[16]; };", "static const struct ram_guard ram_guards[] = {"]
@@ -278,9 +288,9 @@ def mp_appfw_header(name="lcdcycle_a1m2_v1"):
 
 
 if __name__ == "__main__":
-    for n in ("ogsq_a1m2_v1", "ogh2880_a1m2_v1", "fhband_a1m2_v1", "ogbb_a1m2_v1", "ogm2_a1m2_v1"):
+    for n in ("ogsq_a1m2_v2", "ogh2880_a1m2_v2", "ogbb_a1m2_v2", "ogm2_a1m2_v2"):
         print("sites header %s:" % n, sites_header(n))
-    for n in ("outsz2560_a1m2_v1", "lcdfill_a1m2_v1", "fehold_a1m2_v1"):
+    for n in ("outsz2560_a1m2_v1", "lcdfill_a1m2_v1", "fehold_a1m2_v1", "fhband_a1m2_v2"):
         print("words header %s:" % n, words_header(n))
     for n in ("ogfile2560_hs_s_a1m2_v2", "ogfile2560_hs_s_a1m2_v1", "ogfilesi2560_a1m2_v1"):
         print("mp header", n, mp_header(n))

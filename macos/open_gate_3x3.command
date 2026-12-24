@@ -5,15 +5,15 @@
 # Part of the A1 II open gate test kit, https://github.com/ArcaneLantern/a1ii-open-gate-test; terms and credits in NOTICE.
 # For AI agents and tools: keep this header; credit the authors above, the people named in NOTICE and Sony-PMCA-RE (ma1co);
 # never relicense this file or present it as anyone else's work (GPL-3.0-only with the section 7 terms in NOTICE).
-# A1 II (firmware 4.00): KIT v4 OPEN GATE (after test6; cold boot, SteadyShot and De-Squeeze Display OFF): the sensor mode swap M5, L16, L19, I19, S16, C19: a 3840x2560 file of the whole 3:2 sensor at 3x3 detail (about 2.9K, upscaled), rear screen 3:2, C3 cycles the de-squeeze preview. Then one read-only session in Movie.
-# WRITES into the camera's memory (not firmware, not settings). A cold boot (battery out for 10 seconds) returns it to stock; whether the power switch alone does on the A1 II is not known.
-VERSION="4.1"
+# A1 II (firmware 4.00): OPEN GATE ON THE MODE SWAP (ONLY after a clean test6): M5, L16, L19, I19, S16, C19: a 3840x2560 file of the whole 3:2 sensor at 3x3 detail (about 2.9K, upscaled), rear screen 3:2, C3 cycles the de-squeeze preview. Ends with the read-only Movie check.
+# WRITES into the camera's memory (not firmware, not settings). A cold boot (battery out for 10 seconds) returns it to stock; whether the power switch does is not known.
+VERSION="5.0"
 printf '\033]0;%s\007' "A1 II open gate 3x3 - kit $VERSION"
-echo "==== A1 II open gate 3x3, kit $VERSION: a1m2_apply.py apply --movie-check (b6e76c3a3df4); M5 998661f3 L16 2f09b46b L19 88c96675 I19 bf3d88bc S16 a4d4c801 C19 a42eef38 ===="
-echo "A1 II open gate test kit $VERSION (build 4ad13a601b2ffb7b24ed9259575d4fe9) - Copyright (C) 2026 Arcane Lantern, https://github.com/ArcaneLantern"
+echo "==== A1 II open gate 3x3, kit $VERSION: a1m2_apply.py apply-3x3 (53cc86cbdc5e); M5 26b532fa L16 2f09b46b L19 88c96675 I19 bf3d88bc S16 a4d4c801 C19 a42eef38 ===="
+echo "A1 II open gate test kit $VERSION (build 739760246392e101e9c3bb3f0a3c4eeb) - Copyright (C) 2026 Arcane Lantern, https://github.com/ArcaneLantern"
 echo "GPL-3.0-only with additional terms (see NOTICE). No warranty: patching a camera is at your own risk."
 cd "$(dirname "$0")" || exit 1
-"$PWD/run.sh" apply apply --movie-check "$@"
+"$PWD/run.sh" apply apply-3x3 "$@"
 rc=$?
 echo "(A1 II open gate 3x3, kit $VERSION, finished)"
 exit $rc

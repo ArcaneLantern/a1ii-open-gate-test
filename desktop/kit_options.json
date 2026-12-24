@@ -1,13 +1,13 @@
 {
  "format": 1,
  "kit": "A1 II",
- "title": "A1 II open gate (kit 4.0)",
- "version": "4.1",
+ "title": "A1 II open gate",
+ "version": "5.0",
  "subtitle": "Firmware 4.00 · memory only: a cold boot (battery out for 10 seconds) returns the camera to stock",
  "kit_name": "A1 II open gate test kit",
- "kit_version": "4.1",
- "kit_build": "4ad13a601b2ffb7b24ed9259575d4fe9",
- "contributors": "Maximapple, leogenot (macOS layer); details in NOTICE",
+ "kit_version": "5.0",
+ "kit_build": "739760246392e101e9c3bb3f0a3c4eeb",
+ "contributors": "Maximapple, leogenot (macOS layer), patrickronaghi (test runs); details in NOTICE",
  "apply": "windows/tools/camera_tests/CT6_memory_read_check/a1m2_apply.py",
  "sessions": "windows/camera_private",
  "python": {
@@ -29,18 +29,21 @@
    "text": "The old way: each step in its own USB connection, with an unplug and replug of the cable in between (the newest saved read-only check must say READY first). Off: the read-only check and every step in ONE connection."
   },
   {
-   "name": "Movie check after apply",
+   "name": "Skip the closing Movie check",
    "args": [
-    "--movie-check"
+    "--no-movie-session"
    ],
    "default": false,
-   "text": "After apply or screen: one more read-only session in Movie (unplug, set Movie, plug in again). It reads the logs that show whether the camera restarted (a restart is quick and easy to miss). The tests always end with it."
+   "text": "Without the read-only session in Movie that ends every apply and test. Only once the kit works on your camera: a restart is quick and easy to miss, and that session finds it."
   }
  ],
  "extra": [
   "--no-screen",
   "--no-si",
-  "--no-meta"
+  "--no-meta",
+  "--real-rows",
+  "--hold-view",
+  "--movie-check"
  ],
  "modes": [
   {
@@ -57,41 +60,39 @@
   }
  ],
  "before": [
+  "Tests: record a short STOCK clip of the scene first (tripod, manual focus); you compare the test clip with it.",
   "Cold boot the camera (battery out for 10 seconds), then switch it on in stills (the Still/Movie/S&Q switch on Still; P, A, S or M).",
-  "SteadyShot OFF. USB Connection Mode: Mass Storage (MSC). Keep the camera switched on from the first step to the last.",
-  "Kit v4: run Test6 mode swap only first, then Open gate 3x3. SteadyShot and De-Squeeze Display OFF for the first run.",
-  "After any restart: do NOT pull the battery first; replug USB and run dump_info, then cold boot."
+  "SteadyShot OFF, De-Squeeze Display OFF. USB Connection Mode: Mass Storage (MSC). Keep the camera switched on from the first step to the last.",
+  "Run Test7 window first. After any restart: leave the battery in, replug USB and run dump_info."
  ],
  "actions": [
   {
-   "name": "Test6 mode swap only",
+   "name": "Test7 window",
    "args": [
-    "test6",
-    "--movie-check"
+    "test7"
    ],
-   "text": "KIT v4 TEST 6 (run this FIRST, from a cold boot, SteadyShot and De-Squeeze Display OFF): only the sensor mode swap M5 (the 4K modes read the whole sensor 3x3-binned). In MOVIE: a normal, clean 16:9 picture (the middle of the 3:2 frame), no stripes, no restart? Then one read-only session."
+   "text": "TEST 7 (run this FIRST; cold boot, tripod, manual focus, SteadyShot and De-Squeeze Display OFF): only the sensor's picture window is switched on, with as many rows as stock, taken from the top of the sensor. Does the framing move by about 9% (more of the scene at the TOP, less at the bottom), or is it exactly as stock? Ends with the read-only Movie check."
   },
   {
-   "name": "Test6 putback",
+   "name": "Test7 putback",
    "args": [
-    "putback-test6"
+    "putback-test7"
    ],
-   "text": "put back test6 (M6). After open_gate_3x3 use open_gate_putback or a cold boot."
+   "text": "put back test7 (P17)."
   },
   {
-   "name": "Open gate 3x3",
+   "name": "Open gate apply",
    "args": [
-    "apply",
-    "--movie-check"
+    "apply"
    ],
-   "text": "KIT v4 OPEN GATE (after test6; cold boot, SteadyShot and De-Squeeze Display OFF): the sensor mode swap M5, L16, L19, I19, S16, C19: a 3840x2560 file of the whole 3:2 sensor at 3x3 detail (about 2.9K, upscaled), rear screen 3:2, C3 cycles the de-squeeze preview. Then one read-only session in Movie."
+   "text": "THE OPEN GATE (once test7 has moved the picture; cold boot, SteadyShot and De-Squeeze Display OFF): the read-only check, then L5, L16, L19, I19, S16, C19, all in ONE USB session. True 3840x2560 XAVC HS / S / S-I 4K at 24p (25p PAL), rear screen 3:2, C3 cycles the de-squeeze preview. Ends with the read-only Movie check."
   },
   {
    "name": "Open gate putback",
    "args": [
     "putback"
    ],
-   "text": "put the open_gate_3x3 state back to stock (C20, S17, I20, L20, L17, M6; steps that find stock say NOTHING TO DO)."
+   "text": "put the open_gate_apply state back to stock (C20, S17, I20, L20, L17, L6; steps that find stock say NOTHING TO DO)."
   },
   {
    "name": "Screen putback",
@@ -101,80 +102,46 @@
    "text": "put back only the rear-screen and C3 steps."
   },
   {
-   "name": "Diag test5 bottom band",
+   "name": "Test5 bottom band",
    "args": [
-    "test5",
-    "--movie-check"
+    "test5"
    ],
-   "text": "DIAGNOSTIC (kit v3 test 5; run 3: restarted): the full-height 4K sensor step with the stock-size picture taken from the BOTTOM of the frame. Then one read-only session."
+   "text": "TEST 5 (ONLY if test7 moved the picture but open_gate_apply restarted the camera; cold boot, tripod, SteadyShot OFF): the full-height sensor step with the stock-size picture taken from the BOTTOM of the frame. Compare the BOTTOM edge with stock: A) a normal 16:9 picture framed about 9% LOWER, or B) a purple/black band and/or a restart? Ends with the read-only Movie check."
   },
   {
-   "name": "Diag test5 putback",
+   "name": "Test5 putback",
    "args": [
     "putback-test5"
    ],
-   "text": "put back the diagnostic test5 (T6)."
+   "text": "put back test5 (T6)."
   },
   {
-   "name": "Diag test0 sensor band",
+   "name": "Test6 mode swap only",
    "args": [
-    "test0",
-    "--movie-check"
+    "test6"
    ],
-   "text": "DIAGNOSTIC (kit v2 test 0; run 2: the read-out moved): only the sensor's window registers at full height, everything else stock. Then one read-only session."
+   "text": "TEST 6 (ONLY if test7 or open_gate_apply failed; cold boot, SteadyShot and De-Squeeze Display OFF): only the sensor mode swap M5 (the 4K modes read the whole sensor 3x3-binned). In MOVIE: a normal, clean 16:9 picture (the middle of the 3:2 frame), no stripes, no restart? Ends with the read-only Movie check."
   },
   {
-   "name": "Diag test0 putback",
+   "name": "Test6 putback",
    "args": [
-    "putback-test0"
+    "putback-test6"
    ],
-   "text": "put back the diagnostic test0 (B6)."
+   "text": "put back test6 (M6)."
   },
   {
-   "name": "Diag test1 sensor only",
+   "name": "Open gate 3x3",
    "args": [
-    "test1",
-    "--movie-check"
+    "apply-3x3"
    ],
-   "text": "DIAGNOSTIC (kit v2 test 1): only the 4K sensor step L5 (full-height window, squeezed). Then one read-only session."
+   "text": "OPEN GATE ON THE MODE SWAP (ONLY after a clean test6): M5, L16, L19, I19, S16, C19: a 3840x2560 file of the whole 3:2 sensor at 3x3 detail (about 2.9K, upscaled), rear screen 3:2, C3 cycles the de-squeeze preview. Ends with the read-only Movie check."
   },
   {
-   "name": "Diag test2 real rows only",
+   "name": "Open gate 3x3 putback",
    "args": [
-    "test2",
-    "--movie-check"
+    "putback-3x3"
    ],
-   "text": "DIAGNOSTIC (kit v2 test 2): only the real-rows 4K sensor step R5. Then one read-only session."
-  },
-  {
-   "name": "Diag test3 squeeze hold",
-   "args": [
-    "test3",
-    "--movie-check"
-   ],
-   "text": "DIAGNOSTIC (kit v2 test 3 = run 1's state, restarted): L5, F16, L16, L19, I19, S16, C19, then one read-only session."
-  },
-  {
-   "name": "Diag test4 real rows",
-   "args": [
-    "test4",
-    "--movie-check"
-   ],
-   "text": "DIAGNOSTIC (kit v2 test 4): the full state with the real-rows sensor step, R5, L16, L19, I19, S16, C19, then one read-only session."
-  },
-  {
-   "name": "Diag putback test3",
-   "args": [
-    "putback-test3"
-   ],
-   "text": "put back the diagnostic test1 or test3 state (C20, S17, I20, L20, L17, F17, L6)."
-  },
-  {
-   "name": "Diag putback test4",
-   "args": [
-    "putback-test4"
-   ],
-   "text": "put back the diagnostic test2 or test4 state (C20, S17, I20, L20, L17, R6)."
+   "text": "put the open_gate_3x3 state back to stock (C20, S17, I20, L20, L17, M6; steps that find stock say NOTHING TO DO)."
   }
  ]
 }

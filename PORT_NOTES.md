@@ -1,8 +1,10 @@
 # A1 II (ILCE-1M2) 4.00: port notes
 
 How the open gate of the A7 IV / A7S III / FX3 kits was built for the A1 II, what was checked and how, and what is not known. Everything here
-is static reading of the 4.00 update or emulation of its own code, except the three tester runs described below (kit v1, kit v2 test 0, kit v3 test 5). The working notes with every detail are
-in the project's map (`a7iv_map/modding/A1M2_PORT.md`, `A1M2_PORT_ENCODER.md`, `A1M2_PORT_SCREEN.md`, `A1M2_PORT_DMM_SIZE.md`).
+is static reading of the 4.00 update or emulation of its own code, except the tester runs described below.
+
+Status 2026-12-24, kit 5.0: built and emulated. The new sensor steps (P16, L5, R5, T5, M5) have **not run on a camera**. L16, L19, I19, S16 and
+C19 have been applied on an A1 II with kit 4 (29 November 2026, every one DONE; no clip recorded).
 
 ## The firmware
 
@@ -15,7 +17,7 @@ in the project's map (`a7iv_map/modding/A1M2_PORT.md`, `A1M2_PORT_ENCODER.md`, `
   pages of image-processor code that differ from every other body on disk (0x128000, 0x279000, 0x501000, 0xa0d000), and every write step
   refuses unless every byte it changes holds the A1 II 4.00 stock value.
 
-## Sensor side (`ogsq_a1m2_v1`; alternative `ogh2880_a1m2_v1`)
+## Sensor side (kit 5.0: `ogsq_a1m2_v2`; alternative `ogh2880_a1m2_v2`)
 
 The A1 II's sensor is the A1's (the register matrices of the two bodies are identical). Its drive-parameter object has 44 drive modes.
 
@@ -27,36 +29,76 @@ The A1 II's sensor is the A1's (the register matrices of the two bodies are iden
 | sensor object, drive-parameter pointer | 0x1790350 (getter 0xa0b200), control +0x6cc |
 | stored records | 0x170 bytes each, base 0x24dba14 in emulation (the write step follows the pointer chain) |
 | register matrix / column map | 0x11ee600 (100 rows of 32 bytes: shadow pointer + 28 columns) / 0x11ef2a0 |
+| register copy / start / send routines, register list | 0xa0ea90 / 0xa0e648 / 0xa0d92e, 0x11ee244 (238 registers) |
 | per-mode tables | crop 0xe9ebf0 (20 B rows), stream-0 window 0xfa02aa (38), stream-1 (phase detect) 0xfa09ca (38), LC 0xfa10ea (14), read-out 0xea0808 (44), geometry 0xe4b640 (12-byte rows by mode id) |
+| autofocus layouts | 0xe18e14 / 0xe190c4 (the 4K modes), 0xe1b914 / 0xe1bbc4 (mode 0x5020), 0x2b0 bytes each |
 | record selector | 0x279f20: 0x820/0x8c0 -> 0xdf6844 / 0xdf73fc; 0x2820/0x28c0 -> 0xe023c4 / 0xe02f7c |
 
 - **What full-frame 4K reads:** modes 0x820, 0x2820, 0x8c0, 0x28c0 (29.97p / 23.98p at 60 Hz, all 25.00p at 50 Hz) use matrix column 2
   (sensor mode 0x14, 2 × 2 binning), which no other mode uses: 4320 × 2430 of the 8640 × 5760 sensor, the first scaler 1:1, the second scaler
   makes 3840 × 2160.
-- **The window is two register cells.** In all 25 columns in use, shadow +0x20 (start block s) and +0x24 (half-height n, × 2 in the 3 × 3
-  and 6 × 6 settings) satisfy s + n = 31; full height is s = 1, n = 30 (the still modes), the 4K band s = 6, n = 25. In the three columns of
-  sensor mode 0x14 the register at shadow +0x90 is 33 + n (58 / 56 / 50 at n = 25 / 23 / 17), mirrored in the read-out table's field [11].
-  The design sets column 2's three cells (0x11ee706 6 -> 1, 0x11ee726 25 -> 30, 0x11ee846 58 -> 63): the 4K setting's own binning and line
-  timing at full height, 4320 × 2880. About 2,912 sensor lines per frame against 6,320 / 5,056 / 5,888 at 23.98 / 29.97 / 25p.
-- **Table cells** (the full-height values are those of the still and live-view modes that read the full height): crop band row 222 -> 0 and
-  first phase-detect block 5 -> 0; stream-0 height 2430 -> 2880 (margins 12, 2, 8 / 8, 2 kept); stream-1 phase-detect rows 114 -> 134 (the
-  count of every full-height mode; field [15] stays 36); LC [4] 535 -> 91 (= 91 + 2 × band row in 2 × 2) and [6] 631 -> 151; read-out [11]
-  58 -> 63 and length 679 -> 792 (rows / 4 + 63.5, as stock); geometry band row 222 -> 0.
+- **A frame is the autofocus rows, then the picture rows.** Autofocus rows = stream-1 fields [9] + [13] + [15]; picture rows = stream-0
+  fields [10] + ... + [15]. The register matrix sets both (a cell at shadow +o holds the value of the register whose number stands at +o - 2):
+
+| Register | Cell | What it sets | Stock 4K | Test 7 | Full height |
+|---|---|---|---|---|---|
+| 0x0039 | 0x11ee7a6 | picture window on / off | 0 | 1 | 1 |
+| 0x001f, 0x0020 | 0x11ee666, 0x11ee686 | its first row (low byte, high bits) | 382, unused | 83 | 83 |
+| 0x0021, 0x0022 | 0x11ee6a6, 0x11ee6c6 | its number of rows / 4 (low byte, high bits) | 1714, unused | 613 | 724 |
+| 0x0029, 0x002a, 0x005d | 0x11ee706, 0x11ee726, 0x11ee846 | autofocus rows: start, half-height, count | 6, 25, 58 | stock | 1, 30, 63 |
+
+- **From the firmware:** in every cropped movie column (sensor modes 0x12, 0x14, 0x17), 4 × the rows value = the rows sent + 2, and in modes
+  0x14 and 0x17 the first row = LC [4] - binning × stream-0 [11] - 4, exactly. The magnifier's code writes its vertical position into the
+  first-row register. With the window off, the sensor sends the mode's own band: the 16:9 band in the 4K modes.
+- **From the cameras:** with only the autofocus cells changed (kit 2's test 0), a tripod comparison shows the picture framed as stock
+  (issue 2 of this repository: 0.7 % difference, not 9 %).
+- **Who waits:** the picture stage waits for the last row its picture record names, the autofocus stage for the last row of its layout. When a
+  stage is still busy after 11 frames the camera core forces an exception ('FW: S-Ele Refresh ng', pc 0x509c76) and the camera restarts.
+
+Counted this way, every result so far comes out right, on both bodies (`a1_rows.py`; rows per frame in the 4K modes):
+
+| Design | The sensor sends | Picture stage waits for | Autofocus stage waits for | On a camera |
+|---|---|---|---|---|
+| stock | 2,725 | 2,725 | 2,725 | runs |
+| kit 2, test 0 (`fhband_a1m2_v1`) | 2,745 | 2,725 | 2,725 | ran, framed as stock |
+| kits 1 to 3: open gate, test 5 (`ogsq_a1m2_v1`, `ogbb_a1m2_v1`) | 2,745 | **3,193** | 2,725 | restarted |
+| kit 4: mode swap (`ogm2_a1m2_v1`) | 2,251 | **2,253** | **2,725** | restarted |
+| **kit 5.0, test 7** (`fhband_a1m2_v2`) | 2,725 | 2,725 | 2,725 | not run |
+| **kit 5.0, open gate, real rows, test 5** (`ogsq`, `ogh2880`, `ogbb_a1m2_v2`) | 3,189, if it obeys the window | 3,189 | 2,725 | not run |
+| **kit 5.0, mode swap** (`ogm2_a1m2_v2`) | 2,251 | 2,251 | 2,251 | not run |
+
+The builders now refuse a design in which a stage waits for more rows than the sensor sends.
+
+- **The design's other cells** (the full-height values are those of the still and live-view modes that read the full height): crop band row
+  222 -> 0 and first phase-detect block 5 -> 0; stream-0 [11..15] 2, 8, 2430, 8, 2 -> 2, 6, 2880, 6, 0; stream-1 phase-detect rows 114 -> 134;
+  LC [4] 535 -> 91 (= 91 + 2 × band row in 2 × 2) and [6] 631 -> 151; read-out [11] 58 -> 63 and length 679 -> 790 (rows / 4 + 63.5, as
+  stock); geometry band row 222 -> 0.
 - **Picture records:** a row model fitted on the A1 II's own 2 × 2-binned pairs (4K, the 3840 crop, two S35 FHD pairs): 134 / 135 fields per
   side follow the stage rows, the phase-detect rows, the window row, the active rows or the band row; the A7 IV's own fitted row fields are all
   among them. Column geometry and every register word come from the firmware's split planner and packers (they rebuild every stock A1 II 4K,
   crop and S35 pair byte for byte). Self-test: four cross-rebuilds of stock pairs from one another, 0 differing fields. Design: first stage
-  4332 × 2896 (crop 4320 × 2880), Lrc step 4855/4096 into the stock 4320 × 2430 front end, row pad 8 -> 6 (the firmware's fit), 203 fields
-  per record; stored records +6/+7 2/1 -> 27/16 (over +4/+5 = 2/1: 27/32), 29 bytes per record, NTSC and PAL variants.
-- **Real rows (`ogh2880_a1m2_v1`, R5/R6):** the same cells and window; the first scaler keeps all rows (4320 × 2880 front end), the stored
-  records keep 2/1, the second scaler makes 3840 × 2560 at 1.125 on both axes. 209 fields per record.
+  4332 × 2892 (crop 4320 × 2880), Lrc step 4855/4096 into the stock 4320 × 2430 front end, row pad 8 -> 4 (the firmware's fit), 208 fields per
+  record; stored records +6/+7 2/1 -> 27/16 (over +4/+5 = 2/1: 27/32), NTSC and PAL variants.
+- **Real rows (`ogh2880_a1m2_v2`, R5/R6):** the same cells and window; the first scaler keeps all rows (4320 × 2880 front end), the stored
+  records keep 2/1, the second scaler makes 3840 × 2560 at 1.125 on both axes.
+- **Test 7 (`fhband_a1m2_v2`, P16/P17):** only the five picture-window cells, with as many rows as stock from the top of the sensor. If the
+  registers are obeyed the framing moves by about 9 % of the picture height (more of the scene at the top).
+- **Test 5 (`ogbb_a1m2_v2`, T5/T6):** the full height with the stock-size 2,446-row stage 444 rows further down, so that its last row is the
+  last one the sensor sends.
+- **Mode swap (`ogm2_a1m2_v2`, M5/M6; tests only if the window route fails):** the four 4K movie modes get the 3 × 3-binned full-height live-view
+  mode 0x5020's sensor set-up: the column map 0x11ef2a8 (2 -> 8), the crop, stream-0, stream-1, LC, read-out, 0x24 (class kept 0), 0x28 and
+  0x3c rows, both timing tables (60 Hz: 29.97p 600 × 2002, 23.976p 600 × 2500 + 3/5; 50 Hz: 25p 600 × 2400), the geometry rows, both
+  autofocus layouts, and both picture-record pairs (frame 2888 × 1928, first scaler 1:1, front end 2880 × 1920). 18 sites and the four
+  stored records (91 bytes each, NTSC and PAL).
 
 ## Output size and memory (`outsz2560_a1m2_v1`)
 
 - Movie size table 0x1938488 (set-up 0x501834, reader 0x5214fe case 3 loads base + 0xcc): word 0x19384d0 `000f7008` -> `000f000a`
   (3840 × 2560), guards 0x19384c8 / 0x19384d4. Output buffer id 0x2d9 (11 units of 13,271,040 bytes) holds 3840 × 2560 at format code 2.
 - **No raw-write-buffer step:** id 0x43e / key 0x57f has seven units of 21,410,048 bytes, about 4,800 rows of the 4K line; the stage needs
-  2,896. Raw port check 0x26b9a0.
+  2,892. Raw port check 0x26b9a0. The normal 4K modes write one byte per pixel (0x515b62: format 6 unless the RAW-output word is 2, and
+  0x526284 clears that word each frame for every mode but the RAW ones, 0xbbfac8: 0x2820, 0x2830, 0x2880, 0x28c0, 0x28d0). With **RAW output
+  over HDMI** the camera writes two bytes per pixel, and the full height would need 25,056,288 bytes: that does not fit, so keep it off.
 
 ## Encoder side (`ogfile2560_hs_s_a1m2_v2`, `_v1`, `ogfilesi2560_a1m2_v1`)
 
@@ -86,134 +128,74 @@ The A1 II's sensor is the A1's (the register matrices of the two bodies are iden
 
 ## The kit
 
-| Step | Library | SHA-256 |
-|---|---|---|
-| check (`a1m2read_v4`, kit v4) | libJit_a1m2_check.so | 497e89023505120cd80209f0b6dd9156622a9a18039b4307bdcc5aca91e4878e |
-| dump (`a1m2read_v4`: + the resize set-up's real view page 0x1612000, the margin page, the kernel log) | libJit_a1m2_dump.so | c13e34e3ffc3aa84f321f508c5ab5c787b7e5e0f1bf48a99b926eaa7090a798b |
-| **M5 / M6 (ogm2_a1m2_v1, kit v4: the sensor mode swap)** | libJit_a1m2_M5.so / M6 | 998661f35b5d0b291447030e927610313e89dc8647bdf3ff8f35cc966261f9f6 / 95fc17103578807d7e962a385d7cfb11319ff433e32498598a5958df03274a4a |
-| L5 / L6 (ogsq_a1m2_v1) | libJit_a1m2_L5.so / L6 | 0b3357a397e29eb193e7c50de522fbbbef393884a11b542bbd3ea463b28d6167 / 7188f400be220b4a2c7cf60221cc4a6027e4db820bb397e577ca3886b7d82279 |
-| R5 / R6 (ogh2880_a1m2_v1) | libJit_a1m2_R5.so / R6 | fcb27cdbf129fb4f1f411f3dfee03b322c8751748d1b11354671e6630ee82ae6 / 933e176ac348e76b6f4d2553c9590e67fc24d5e674d4339f8d159b1083ab6c24 |
-| L16 / L17 (outsz2560_a1m2_v1) | libJit_a1m2_L16.so / L17 | 2f09b46b607794fae3479d9bef9f8aad228546012ab145a859025f3a74acbfba / 2f5516ddd577bcc679120a4fef68fe3acc6ff3c292ab28daa238c9c031b56ab4 |
-| T5 / T6 (ogbb_a1m2_v1, kit v3 test5) | libJit_a1m2_T5.so / T6 | 479d1c891d4dde1b850821b6aba79644f0242ca468795c9403850a858aa9e319 / d54ff344b3c886b2da6d1e81d1ca97739958340836c5aab5a2f47fa1e929a7af |
-| B5 / B6 (fhband_a1m2_v1, kit v2 test0) | libJit_a1m2_B5.so / B6 | f4b7f029629a5d380d3b2390090aef4daace205b20f8e7a96a36edac22cbe7c8 / 6b42f041650008699bce5b17ef5a829485e22746c1d4031f6f1156418a4f4fa6 |
-| F16 / F17 (fehold_a1m2_v1, kit v2) | libJit_a1m2_F16.so / F17 | bd38f3d9ef71ff426f2e9c85394613cba7b77cca8f0483b8450a0bb0cc018d90 / 2d3c1ef67737264768947e3791d40106a466f5fd3b898ad8ed1e5c442abe9211 |
-| L19 / L20 (ogfile2560_hs_s_a1m2_v2) | libJit_a1m2_L19.so / L20 | 88c96675d996b9c1c4ef54dcbf94bde59e2fc05a848bf6f5f05630ca33eb4d2e / 93c9a6427b098883c79b9e8b19bf4beb6603f6e56fcb70e603db8d084f9f500b |
-| N19 (ogfile2560_hs_s_a1m2_v1) | libJit_a1m2_N19.so | 3e6304d5ca9bd42ed6a9e1f14bce71f0dcba0a7d2b03d8db29bd0edfab1669fa |
-| I19 / I20 (ogfilesi2560_a1m2_v1) | libJit_a1m2_I19.so / I20 | bf3d88bc8bc621007bd51d13d208b8a9350f64e5b91187d00ea4971101c77018 / 0390c9179ce8daa7c273c91bba187118118a3500eec25eac02d8528f2e213d83 |
-| S16 / S17 (lcdfill_a1m2_v1) | libJit_a1m2_S16.so / S17 | a4d4c8011c30f06f433b11e2011c1b40d0430f9e13a383fb6272719991a5587d / 3849213c9560131ec523c26f4d55e1c7ab48d094a6687f4039097eaf5fe7b070 |
-| C19 / C20 (lcdcycle_a1m2_v1) | libJit_a1m2_C19.so / C20 | a42eef38bdea70763faeac4c1d9a5c207fe5eacbe87c3719cbdef83644dda0eb / c3167a72f599033619ca3171c8d77822632934833e158c1d1f78d2e1f7a78c38 |
+| Step | SHA-256 of `libJit_a1m2_<step>.so` |
+|---|---|
+| check (`a1m2read_v5`, read-only) | 5ad23fed1d86ccb5a51f4b4f94bedc08bb51f77055f37e80aff9302ccc4e03bb |
+| dump (`a1m2read_v5`, read-only) | af81d56e3f80bbf866f24fbe39494a5bbb22ca26d9117ea1deaef28decdd6ed5 |
+| **P16 / P17 (`fhband_a1m2_v2`: test 7)** | 0f220010f80e76bcfbffcfe08e86920299bd488b4cf1044d8e76e36eefb3f374 / 38b0da13992a049b16c1b75abd97d938851459abc58dd5b8a85483186cdf6e9c |
+| **L5 / L6 (`ogsq_a1m2_v2`: the open gate's sensor step)** | 5d11561b485353183a8b993eb89a64a7160723f5a4677534333cd9bb088cd446 / 24fcecc993ea84db96706c38bc06e6d6cddb0f5ee3ce67b361938dc64868af47 |
+| **R5 / R6 (`ogh2880_a1m2_v2`: `--real-rows`)** | acabf6295a912c9d03cf790db9b9c0ee6690f2fcb6f10f4332e954ede68f1afa / 48f676dc78ff9bfee403814dc3a46d2d38bd61b9584b579c9e40da94e6443910 |
+| **T5 / T6 (`ogbb_a1m2_v2`: test 5)** | e61a590f723d71f05597a7679aeefe5413d591e4de2a639abe63671228a93ac5 / 36cec039aebead745ad9d047da7cc8e38b497f03b017c6821f08ae989a7fd61a |
+| **M5 / M6 (`ogm2_a1m2_v2`: test 6 and `open_gate_3x3`)** | 26b532fa80c563ddc93aea83588e65ce20006af41fd8654df78d9e8335c9ae46 / 4ff8f0194de1ae20164dd28464889d5084e36182b3a1503bd0d2c7af148b5309 |
+| F16 / F17 (`fehold_a1m2_v1`: `--hold-view`) | bd38f3d9ef71ff426f2e9c85394613cba7b77cca8f0483b8450a0bb0cc018d90 / 2d3c1ef67737264768947e3791d40106a466f5fd3b898ad8ed1e5c442abe9211 |
+| L16 / L17 (`outsz2560_a1m2_v1`) | 2f09b46b607794fae3479d9bef9f8aad228546012ab145a859025f3a74acbfba / 2f5516ddd577bcc679120a4fef68fe3acc6ff3c292ab28daa238c9c031b56ab4 |
+| L19 / L20 (`ogfile2560_hs_s_a1m2_v2`) | 88c96675d996b9c1c4ef54dcbf94bde59e2fc05a848bf6f5f05630ca33eb4d2e / 93c9a6427b098883c79b9e8b19bf4beb6603f6e56fcb70e603db8d084f9f500b |
+| N19 (`ogfile2560_hs_s_a1m2_v1`: `--no-meta`) | 3e6304d5ca9bd42ed6a9e1f14bce71f0dcba0a7d2b03d8db29bd0edfab1669fa |
+| I19 / I20 (`ogfilesi2560_a1m2_v1`) | bf3d88bc8bc621007bd51d13d208b8a9350f64e5b91187d00ea4971101c77018 / 0390c9179ce8daa7c273c91bba187118118a3500eec25eac02d8528f2e213d83 |
+| S16 / S17 (`lcdfill_a1m2_v1`) | a4d4c8011c30f06f433b11e2011c1b40d0430f9e13a383fb6272719991a5587d / 3849213c9560131ec523c26f4d55e1c7ab48d094a6687f4039097eaf5fe7b070 |
+| C19 / C20 (`lcdcycle_a1m2_v1`) | a42eef38bdea70763faeac4c1d9a5c207fe5eacbe87c3719cbdef83644dda0eb / c3167a72f599033619ca3171c8d77822632934833e158c1d1f78d2e1f7a78c38 |
 
-- The write libraries are the A7 IV helper's code (`helper/readcheck.c`, unchanged) built with the A1 II's headers (`helper_a1m2/gen_a1m2_write.py`)
-  and constants (`build_a1m2_write.sh`): IMAGER 0x1790350, CTRL_DRVPARAM 0x6cc, REC 0x170, MULTI_REC with four stored records in NTSC and PAL
-  variants; av-cam at 0x401000000; the C step with MP_LIB appFw.so. The read-only helper `a1m2read.c` is the FX30 kit's with one addition:
-  the four 3,000-byte picture records carry their target as a list of changed bytes, so the library fits one upload packet.
-- **Checks that pass (kit v4):** `emu_a1m2_write.py` 186 cases (v1's 106 + F16/F17 + B5/B6 + T5/T6 + M5/M6: NTSC and PAL, again, put back, a mixed-variant camera, lost writes, B5, T5 and M5 against the L5/R5/T5/B5 states and back, every put back on the others' states writing nothing, B6 on L5's state touching only its own sites) (every step: apply, again, put back, NTSC and PAL, a mixed-variant camera, lost writes,
-  foreign bytes, null pointers, a missing mode id, guards, L5 and R5 against each other's state, the C routine's order and a short mapping,
-  the S-I step with and without L19; and the FX30, FX3, FX2, A7C II, A7 IV and A7S III kits' libraries of the same steps write nothing on an
-  A1 II). `emu_a1m2.py` 26 cases + 5 foreign kits (stock NTSC/PAL, applied, no screen, no meta, real rows, no klog name on the command
-  line; the A1, FX30, FX2 and A7 IV say NOT READY; every dump case also checks the kernel log copied exactly through one read-only
-  mapping, unmapped, and nothing of the camera core's log memory mapped). `a1m2_run.py <step> --selftest` for all 25 libraries, from the
-  published tree (check and dump with the emulated helper, including the dump decoder, the kernel log cut and its REMOTE Exception line,
-  the view decode, and a dump of a model camera holding M5, NTSC and PAL: all 10 shared sites and the four stored records read as the mode
-  swap); `a1m2_apply.py --dry-run` for every launcher, each also as one simulated session, and the desktop window's command for each, from
-  the published tree; the app harness (24 checks on the APK's payload: Test 6, Open gate 3x3 and its put back, the diagnostics).
-- Android: `android/A1II-OpenGate.apk` 0.7 (com.a1m2.opengate; kit v4: Test 6, Open gate 3x3, Put back; the old tests under Diagnostics), SHA-256 a9fe48da5026192208d658c8f3499e3200dfbfa029316f2f3e822d8054a84c77.
-- Every earlier A1 II library rebuilds to its pin against the map's current `helper/readcheck.c`; M5/M6 rebuild byte for byte from this repository's
-  own `helper/readcheck.c` (SHA-256 413c4132...), which therefore stays as published (the map's copy holds unpublished research levels).
-- Launchers (kit v4): each shows "kit 4.0" in its window title and a first line with the apply script's hash and each step library's hash.
+- The write libraries are the A7 IV helper's code (`helper/readcheck.c`, unchanged since kit 4) built with the A1 II's headers
+  (`helper_a1m2/gen_a1m2_write.py`) and constants (`build_a1m2_write.sh`): IMAGER 0x1790350, CTRL_DRVPARAM 0x6cc, REC 0x170, MULTI_REC with
+  four stored records in NTSC and PAL variants; av-cam at 0x401000000; the C step with MP_LIB appFw.so. Every library rebuilds byte for byte
+  from this repository's own source.
+- **Checks that pass (kit 5.0):** the camera core's own register routines run in Unicorn for each drive mode: with the new designs the four 4K
+  modes send window on, start 83, rows 613 or 724, and no other mode changes. `emu_a1m2_write.py` 192 cases (every step: apply, again, put
+  back, NTSC and PAL, a mixed-variant camera, lost writes, foreign bytes, null pointers, a missing mode id, guards, the sensor steps against
+  each other's states, the C routine's order and a short mapping; other cameras' kits write nothing on an A1 II). `emu_a1m2.py` 30 cases
+  (stock NTSC/PAL, applied, no screen, no meta, real rows, test 7, an older kit's state, four other bodies, no kernel log named on the command
+  line, ...) + 4 other cameras' kits. `a1m2_run.py <step> --selftest` for
+  all 25 libraries; `a1m2_apply.py` for every launcher, each also as one simulated session. The resize set-up emulated with the new designs:
+  the view keeps the records' size at every margin, so F16 is not needed (9 of 9).
+- **The restart check** (`restart_log.py`): the kernel log keeps a restart until the battery is taken out, because the power switch only
+  suspends the camera. The dump therefore looks at the patch first: if it is still in memory there was no restart since the write. Otherwise
+  only restarts after the write count, and older ones are listed as older. Read back on 34 saved dumps from both bodies.
+- **The closing Movie check** waits for a cable that was out for 8 seconds in a row. The camera leaves USB by itself for 0.8 to 3 seconds when
+  a service session ends (52 sessions measured); kit 4 took that for the unplug and read the camera while it was still in Still.
+- **The dump** (`a1m2read_v5`): what the check reads, plus the kernel log, the resize view at 0x1612c84 (seen right on a camera, 29 November),
+  the picture-window cells and the sensor's register copy with a verdict (stock, test 7, open gate, other).
 
-## First camera run (kit v1, 2026-11-26) and kit v2
+## The runs so far
 
-**The run** (one tester, many applies in one evening; logs `a7iv_map/evidence/a1m2/tester_2026-11-26`): every step DONE, every site TARGET
-after the apply, and the sensor's register copy in the 4K mode held start block 1, half-height 30, +0x90 63 (five closing dumps). In MOVIE the
-live view showed the picture moved up with a purple/black band at the bottom; about 15 s later, or at once at record start, the camera restarted.
-The image processor's kept log: CAM_VD_SEQUENCE data abort at 0x509c76 = the deliberate 'FW: S-Ele Refresh ng force exception' (counter
-0x194f0dc >= 11 frames with a pipeline stage still busy; the A7 IV's F662 signature), with the resize set-up's view 0x16237b0 in r4/r6/r8.
-So the lower part of each frame never arrives. Candidates:
-- the sensor does not deliver 2,880 rows in mode 0x14 with s 1 / n 30 (the window registers did reach its register copy);
-- the raw port: if binned 4K raw were 2 bytes per pixel (the format table at 0x26bc7c allows it), the 21,410,048-byte unit holds about 2,471
-  rows of 4332 pixels, less than the 2,896-row stage (not shown: the 4K records' raw format was not traced);
-- the A1 II's first-scaler override in the resize set-up (F1019 on the FX2): **ruled out in emulation.** `build/emu_rcinput_a1m2.py` runs
-  0x521438 alone (the override 0xbceed4 is called at 0x521778 when view byte +5 is set; it stores output / (1 - margin), capped at the crop
-  +0x38/+0x3a, only when that is WIDER than the records' first-scaler width). With ogsq_a1m2_v1 the crop is 4320 x 2880 and the records'
-  first-scaler size 4320 x 2430; the capped width can never exceed 4320, so at margins 0, 0x800, 0x1000, 0x1800, 0x2000 and 0x3000 the view
-  keeps 4320 x 2430, equal to what the records deliver (7/7 checks; evidence/a1m2/rcinput_emu_a1m2.json).
+What each run showed, read again with the row count above. Where the notes of the time drew another conclusion, that conclusion was wrong and
+is named here.
 
-**Kit v2** takes the state apart: test0 = B5 only (`fhband_a1m2_v1`, run FIRST: the sensor's 3 window cells and the read-out table's [11]/[20]/[21] at
-full height, the four stored records recomputed (7 bytes each, NTSC/PAL, +4..+7 unchanged), every other table and both picture-record pairs
-stock: the stock 2,446-row first stage takes the first lines the sensor sends, so the framing moves up ~9% if the sensor reads full height and
-stays as stock if not; put back B6 = test0_putback), test1 = L5 only, test2 = R5 only, test3 = L5, F16, L16, L19, I19, S16, C19 (= apply), test4 = R5, L16, L19,
-I19, S16, C19; SteadyShot Off; after a restart, dump before any battery pull. Since the override is ruled out, the full state is expected to
-fail like the first run: `a1m2_apply.py apply` refuses and points to the tests, and the open_gate_apply*.cmd launchers are withdrawn. New: F16/F17 `fehold_a1m2_v1` (word
-0x521760 000f15d0 -> 000f15e0: `beq 0x521790` -> `b 0x521790`, the override never applied; guards 0x521750 / 0x521764, 16 bytes each;
-`build/build_ram_words_a1m2.py --fehold`), and the read-only helper `a1m2read_v2`, whose dump adds the view page 0x1623000 and the margin
-page 0x1951000 and reports the view's crop, first-scaler size and output, whether it AGREES with what the picture records deliver, the
-margin words, and the F16 word.
+- **Run 1 (kit 1, 26 November 2026; the whole open gate).** Every step DONE. In MOVIE the picture sat too high with a purple/black band at the
+  bottom; about 15 seconds later, or at once at record start, the camera restarted: a data abort at 0x509c76, the forced 'S-Ele Refresh ng'
+  exception. The lower part of the frame never arrived because the sensor was not asked for it. Two other candidates of the time are ruled
+  out: the resize set-up's first-scaler override (emulated: it never changes the size here) and a too small raw buffer (traced: the
+  normal 4K modes write one byte per pixel, about 12.8 of the unit's 21.4 million bytes).
+- **Run 2 (kit 2, test 0: the three autofocus cells and the read-out length).** No restart; fine stripes about every 30 rows and a magenta
+  cast. *"The sensor honours the full-height window"* was wrong: the stripes come from the autofocus rows, and the picture had not moved.
+  patrickronaghi's tripod comparison showed it (issue 2 of this repository).
+- **Run 3 (kit 3, test 5, 28 November).** Four applies, four restarts within seconds of MOVIE. *"The 4K sensor mode never gives a frame taller
+  than 16:9, whatever the window registers say"* was wrong: the picture's own window registers had not been touched.
+- **Runs 4 and 5 (kit 4, the mode swap at 24p and at 30p, 29 November).** Five restarts in the logs, each 4 to 12 seconds after the cable came
+  out, as MOVIE live view started. The swap waited for two picture rows too many (last row 2252 where the frame ends at 2250) and kept the 4K
+  modes' autofocus layouts, which wait for row 2724; its records also named 118 autofocus rows as the first count where mode 0x5020 has 161.
+  So these restarts do not say whether the camera core accepts the live-view sensor mode in a 4K movie mode.
 
-## Run 2 (kit v2 test 0, 2026-11-26) and kit v3
-
-**Run 2:** test 0 (B5, `fhband_a1m2_v1`: the sensor's window cells and read-out at full height, everything else stock) applied, no restart.
-The picture filled the view with fine horizontal stripes about every 30 rows and a magenta cast: the sensor honours the full-height window
-and starts its read-out at another row; its fixed-row corrections stay stock and land on the wrong rows (expected in test 0 and test 5).
-Test 0 cannot show whether rows BELOW the stock band's end arrive. The kit v2 dump's resize-view decode printed sizes that are not a view
-(crop 22308x353, output 2592x500, mode 0x11ef414): the dump ran in stills, where those words are something else.
-
-**Kit v3:**
-- **test5 = T5/T6 `ogbb_a1m2_v1`** (`build/build_og_a1m2.py --bottom-band`): the full design's sensor cells and tables (as L5) and four
-  picture records with the stock-size 2,446-row stage taken from active row 450 (first scaler 1:1; fields A L58/R59, B L62/R63), four stored
-  records NTSC/PAL (27 bytes, +4..+7 stock). Full height delivered -> a normal 16:9 picture framed ~9% LOWER than stock, no restart; only
-  ~2,462 lines -> a purple/black band at the bottom (~18%) and the restart. The FIRST and only test to run now; the full open gate with C3
-  waits for its answer. T5 and L5/R5/B5 refuse each other's states (nothing written); T6 on L5's or R5's state writes nothing.
-- **Dump v3** (`a1m2read_v3`): the main processor's kernel log buffer (klog.addr 0x400040000, klog.size 0x40000, only if the command line
-  names them; as the A7 IV helper's level 9) and two areas of the camera core's print log: the core's prints (0xbd9e8c -> 0xbd8212, IPC
-  subsystem 3) are stored by osal_ulogio.ko where /setting/ulogio.bin puts them: LOGB 0x5000000 + 0x778000, BASE tag 4 -> physical
-  0x405000000 (`memrsv=0x01000000@0x405000000`, required); subsystem 3 at 0x40510ffc4 (total 0xb6738, 11 areas); area 1 = the ring of the
-  latest lines (0x405150054, 0x2024), area 3 = the first lines after start-up (0x40517209c, 0xa044); each area's 0x24-byte header ("RBUF",
-  data address, data size = size - 0x24, ..., write pointer +20) is printed and the data copied raw. `a1m2_run.py` cuts the raw blocks out by
-  their byte counts (klog.bin, camlog_first.bin, camlog_last.bin in the session folder) and prints the CamCore / AIF / S-Ele / memsize lines
-  first in the report. Whether these logs survive the camera's self-restart is not known; a battery pull clears them. The check build has
-  no log part. `put()` is kept out of line so the dump build stays in one upload packet (55,008 bytes; the check build 49,544).
-- **View decode:** the resize view is judged only when its words are those of a 4K movie mode (drive mode 0x820/0x2820/0x8c0/0x28c0, crop
-  4,320 or 4,332 wide and 2,000 to 3,000 high, output 3840x2160 or 3840x2560); otherwise the report says "view not in the 4K movie state".
-
-## Run 3 (kit v3 test 5, 2026-11-28) and kit v4: the sensor mode swap
-
-**Run 3:** T5 applied four times (check, T5, dump each): every T5 DONE, each time the camera restarted within seconds of MOVIE (the next
-dump found every site stock), with the same forced 'S-Ele Refresh ng' exception as run 1; the kernel log holds "REMOTE Exception detected:
-irq93". The original A1 (same sensor) did the same. Together, runs 1-3: in the 4K movie sensor mode (0x14) the camera core never gets a
-frame taller than the 16:9 band, whatever the window registers say; every stock movie mode of this sensor is 16:9, full height exists only
-in the still / live-view modes. Kit faults found: the camera-core log capture read zeros at the ulogio.bin addresses; the dump's "resize
-view" 0x16237b0 was the calling object (r0), not the view.
-
-**Kit v4:**
-- **M5/M6 `ogm2_a1m2_v1`** (`build/build_og_a1m2_m2.py`, the A7S III's mode-swap idea): the four 4K movie modes (indices 2-5) get the
-  3x3-binned full-height live-view mode 0x5020's sensor set-up: register-matrix column map 0x11ef2a0 indices 2-5 (2 -> 8; the matrix itself
-  unchanged), the crop, stream-0, stream-1, LC, read-out (frame length - 74), 0x24 (class kept 0), 0x28 and 0x3c rows, BOTH timing tables
-  (60 Hz: 0x820/0x2820 600 x 2002 = 29.97p, 0x8c0/0x28c0 600 x 2500 + 3/5 = 23.976p; 50 Hz: 600 x 2400 = 25p), the geometry rows (514, 0,
-  252, 0), and both picture-record pairs (the same new pair at both addresses: frame 2888 x 1928, first scaler 1:1, front end 2880 x 1920),
-  16 sites in all, plus the four stored records (91 bytes each; NTSC from the 60 Hz rows, PAL from the 50 Hz rows; sampling 3/1, 3/1). The
-  helper's variant detection reads only the stored records, so the timing rows being sites does not change it (emulated: both variants).
-- **Targets:** `test6` = M5 alone (expected: a normal, clean 16:9 picture, the centre of the 3:2 frame at 3x3 detail, no restart);
-  `apply` = `open_gate_3x3` = M5, L16, L19, I19, S16, C19 (a 3840 x 2560 file of the whole sensor, about 2.9K detail upscaled x1.333;
-  rear screen 3:2; C3 cycle); `putback` = C20, S17, I20, L20, L17, M6. --no-meta, --no-si, --no-screen as before; --real-rows is gone
-  (the real-rows state is the diagnostic test4, put back with putback-test4; test1/test3 with putback-test3). The kit v2/v3 tests stay as
-  diag_* launchers.
-- **Dump v4 (`a1m2read_v4`):** the camera-core log capture is dropped (it read zeros), the kernel log stays (it records a restart:
-  "REMOTE Exception detected", a second WARMBOOT). The resize view is read at 0x1612c84: r1 of the call 0x527074 = sb + 0x1eac, and the
-  caller (0x524a60) keeps sb = 0x1610dd8 (set at 0x524ad6, 0x526c12, 0x526cb8, 0x526e16; the last before the call). Not checked on a
-  camera; the report judges the view only when its words are those of a 4K movie mode (now also the mode swap's 2880-wide crop). The report
-  says how many of the 10 sites the check shares with M5 hold its bytes, and reads the stored records as "mode swap M5" when they hold them.
+The A1 (same sensor, its own kit): test 5 restarted too; the ladder's rung 0 ran and rung 16 restarted, which is the row count above.
 
 ## Not known until an A1 II runs it
 
-- **Kit v4:** whether the camera core runs the live-view sensor mode under a 4K movie drive mode (the A7S III did, after its link-format
-  fix; here the link bit depth is the same); the 23.976p timing row (built by the stock rules); the 3x3 FHD pair's image-tuning words in
-  the 4K path; the view address 0x1612c84 on a camera.
-
-- Whether sensor mode 0x14 reads 2,880 rows with s = 1, n = 30 (the rule holds in every stock column, but no stock column is 2 × 2 at full
-  height), and the margin rows it gives there; register +0x90 = 63.
-- The squeeze lever: the A1 II's resize calculation was not emulated.
-- The phase-detect row count at full height (134 taken from the full-height modes).
-- That the camera computes the stored records from its 60 Hz or 50 Hz table at start-up, as the FX30 kit assumes (the step refuses otherwise).
-- The 4K format code (2 on the A7 IV), panel type, that C3 sends 0x2150006, the power switch, exposure / AF / rolling shutter, heat.
+- **Whether the sensor obeys its picture window in mode 0x14 beyond 16:9.** No stock mode opens it that far. Test 7 answers the first half
+  (does it move?), the open gate or test 5 the second (does it get taller?).
+- The squeeze: that the second scaler takes the squeezed front end with 27/32 as it does on the A7 IV.
+- Autofocus at full height (its layouts stay stock, as on the bodies whose open gate works).
+- The mode swap: whether the camera core runs the live-view sensor mode under a 4K movie drive mode (the A7S III did, after its link-format
+  fix; here the link bit depth is the same); the 23.976p timing row (built by the stock rules); the 3 × 3 FHD pair's image-tuning words in the
+  4K path.
+- The output buffer's 4K format code (2 on the A7 IV), that C3 sends 0x2150006, exposure, rolling shutter, heat, playback of 3840 × 2560 clips.
+- Whether the patch survives the power switch.
 - The real-rows alternative: 2,880 rows through the stages after the first scaler (the A7 IV ran 2,560 and 3,840 there).

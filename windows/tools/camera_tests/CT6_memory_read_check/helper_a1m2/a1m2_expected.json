@@ -1,5 +1,5 @@
 {
- "label": "a1m2read_v4",
+ "label": "a1m2read_v5",
  "cp_lo": 786432,
  "cp_hi": 40894464,
  "avcam_phys": 17196646400,
@@ -77,6 +77,30 @@
    "soft": 0
   },
   {
+   "name": "matrix_win_start_lo",
+   "address": "0x11ee666",
+   "length": 1,
+   "soft": 0
+  },
+  {
+   "name": "matrix_win_start_hi",
+   "address": "0x11ee686",
+   "length": 1,
+   "soft": 0
+  },
+  {
+   "name": "matrix_win_rows_lo",
+   "address": "0x11ee6a6",
+   "length": 1,
+   "soft": 0
+  },
+  {
+   "name": "matrix_win_rows_hi",
+   "address": "0x11ee6c6",
+   "length": 1,
+   "soft": 0
+  },
+  {
    "name": "matrix_start",
    "address": "0x11ee706",
    "length": 1,
@@ -85,6 +109,12 @@
   {
    "name": "matrix_half",
    "address": "0x11ee726",
+   "length": 1,
+   "soft": 0
+  },
+  {
+   "name": "matrix_win_on",
+   "address": "0x11ee7a6",
    "length": 1,
    "soft": 0
   },
@@ -280,10 +310,10 @@
   ]
  ],
  "designs": {
-  "ogsq_a1m2_v1": "9d79f714d4c050189bd5ed3521c7ef3779e8a59a76bc75024d780d24d781c5c9",
+  "ogsq_a1m2_v2": "342bae0d90d6c6ad30184636b06aae6c08a99b48e19a7beacd48b888f30c1c05",
   "outsz2560_a1m2_v1": "095daddc117833e2a6704164685e2a0a1dade137c5d7f0fa448e1f1fec360bdb",
   "ogfile2560_hs_s_a1m2_v2": "df95a8a262f8c39bba12e5d0f6ff73e6a64e477de1307f73f96867f2e30e84b0",
   "lcdfill_a1m2_v1": "d889dff7cca3e55a4a6e5977909ce4e27fffcb873e82832d0eccb129ff930c43",
-  "ogh2880_a1m2_v1": "42338de32da174309be3e4967d87873bdc5d00f92100b8ad3e2e064909c46c28"
+  "ogh2880_a1m2_v2": "ab8c1217bbe0906e512ceb9533c4c67869ba4a115717ba9bc7c8d1b042f3d6ab"
  }
 }

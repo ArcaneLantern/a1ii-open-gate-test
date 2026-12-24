@@ -44,6 +44,7 @@ MARGIN_TABLE, MARGIN_OFF, MARGIN_RET = 0x1951514, 0x1951E58, 0xBCEEFC
 H = 0x30000000                                      # harness block, outside the firmware's RAM
 OBJ, OBJ2, CTX, VIEW, OUT, STACK, RET = H, H + 0x1000, H + 0x10000, H + 0x20000, H + 0x21000, H + 0x80000, H + 0x90000
 DES = ROOT / "modding/designs"
+V = "v1" if "--v1" in sys.argv else "v2"           # the sensor designs' version: v2 = the picture window's own registers (2026-12-24)
 
 
 def design_writes(name):
@@ -121,13 +122,14 @@ MARGINS = (0, 0x800, 0x1000, 0x1800, 0x2000, 0x3000)
 
 
 def main():
-    cases = {"stock": ((), 0), "ogsq": (("ogsq_a1m2_v1",), 0)}
+    cases = {"stock": ((), 0), "ogsq": ((f"ogsq_a1m2_{V}",), 0)}
     for m in MARGINS:
         cases["stock m=%#x" % m] = ((), m)
-        cases["ogsq m=%#x" % m] = (("ogsq_a1m2_v1",), m)
-        cases["ogsq+outsz m=%#x (the first run's state)" % m] = (("ogsq_a1m2_v1", "outsz2560_a1m2_v1"), m)
-        cases["ogh2880+outsz m=%#x" % m] = (("ogh2880_a1m2_v1", "outsz2560_a1m2_v1"), m)
-        cases["ogsq+outsz+fehold m=%#x" % m] = (("ogsq_a1m2_v1", "outsz2560_a1m2_v1", "fehold_a1m2_v1"), m)
+        cases["ogsq m=%#x" % m] = ((f"ogsq_a1m2_{V}",), m)
+        cases["ogsq+outsz m=%#x (the first run's state)" % m] = ((f"ogsq_a1m2_{V}", "outsz2560_a1m2_v1"), m)
+        cases["ogh2880+outsz m=%#x" % m] = ((f"ogh2880_a1m2_{V}", "outsz2560_a1m2_v1"), m)
+        cases["ogsq+outsz+fehold m=%#x" % m] = ((f"ogsq_a1m2_{V}", "outsz2560_a1m2_v1", "fehold_a1m2_v1"), m)
+        cases["ogm2+outsz m=%#x" % m] = ((f"ogm2_a1m2_{V}", "outsz2560_a1m2_v1"), m)      # the mode swap (M5): 2880x1920
     cases["stock+fehold"] = (("fehold_a1m2_v1",), 0)
     res = {k: run(*v) for k, v in cases.items()}
     for k, r in res.items():
@@ -145,6 +147,12 @@ def main():
     check("the flag byte +5 is set on this path (the override is called)", res["stock"]["flags_4_5"] == [1, 1] and res["stock"]["override_calls"] == 1)
     check("ogh2880 + outsz: the records give 4320x2880 and the view agrees at every margin",
           all(res["ogh2880+outsz m=%#x" % m]["first_scaler_by_records"] == [4320, 2880] and res["ogh2880+outsz m=%#x" % m]["sizes_agree"] for m in MARGINS))
+    check("ogsq + outsz (the full apply): output 3840x2560, the records give 4320x2430 and the view agrees at every margin, without fehold",
+          all(r["output"] == [3840, 2560] and r["first_scaler_by_records"] == [4320, 2430] and r["sizes_agree"]
+              for k, r in res.items() if k.startswith("ogsq+outsz m=")))
+    check("ogm2 + outsz (the mode swap): output 3840x2560, the records give 2880x1920 and the view agrees at every margin",
+          all(res["ogm2+outsz m=%#x" % m]["output"] == [3840, 2560] and res["ogm2+outsz m=%#x" % m]["first_scaler_by_records"] == [2880, 1920]
+              and res["ogm2+outsz m=%#x" % m]["sizes_agree"] for m in MARGINS))
     check("ogsq + outsz + fehold: output 3840x2560, the view keeps the records' 4320x2430 at every margin, 0xbceed4 not called",
           all(res["ogsq+outsz+fehold m=%#x" % m]["output"] == [3840, 2560] and res["ogsq+outsz+fehold m=%#x" % m]["first_scaler_in_view"] == [4320, 2430]
               and res["ogsq+outsz+fehold m=%#x" % m]["override_calls"] == 0 for m in MARGINS))
@@ -163,7 +171,7 @@ def main():
         out = {"about": "A1 II 4.00, 0x521438 (resize set-up) run alone: the first-scaler size the view hands on, against the size the mode's records "
                         "give, at margins 0..0x3000 of 0x10000 (build/emu_rcinput_a1m2.py). Sizes only; nothing here reaches hardware.",
                "verdict": verdict, "cases": res, "checks": [{"check": n, "pass": v} for n, v in checks]}
-        (ROOT / "evidence/a1m2/rcinput_emu_a1m2.json").write_text(json.dumps(out, indent=1) + "\n", encoding="utf8", newline="\n")
+        (ROOT / ("evidence/a1m2/rcinput_emu_a1m2%s.json" % ("" if V == "v1" else "_" + V))).write_text(json.dumps(out, indent=1) + "\n", encoding="utf8", newline="\n")
     sys.exit(0 if ok else 1)
 
 

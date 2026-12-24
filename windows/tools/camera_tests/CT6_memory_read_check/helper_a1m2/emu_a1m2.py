@@ -5,7 +5,7 @@
 # never relicense this file or present it as anyone else's work (GPL-3.0-only with the section 7 terms in NOTICE).
 """Run the built A1 II read-only helper in Unicorn against a model camera. Offline; no camera. (A1 II port, 2026-11-26)
 
-  C:/Python313/python.exe -B emu_a1m2.py [--show]
+  C:/Python313/python.exe -B emu_a1m2.py [--show] [--part K/N]      (--part 2/8: every eighth case, from the second)
 
 helper_fx30/emu_fx30.py with this camera's model (same harness: helper/emu_built.py; the same coprocessor model: only a transfer of one
 whole page, direction 0, into the allocated buffer is accepted). Cases, for both libraries (check and dump):
@@ -15,6 +15,8 @@ whole page, direction 0, into the allocated buffer is accepted). Cases, for both
   no-screen    the open-gate state without the screen step                          -> open-gate TARGET, screen words STOCK, READY
   no-meta      the encoder side without the MP4 header heights (N19)                -> its sites TARGET, the two heights STOCK, READY
   real-rows    the real-rows alternative (R5) in place of L5                        -> table/matrix TARGET, the four picture records OTHER
+  test7        test 7 applied (P16: the picture window moved, nothing else)         -> four cells TARGET, the row count OTHER, verdict NOT READY
+  older-kit    the full apply of an older kit (the v1 sensor design)                -> its other bytes OTHER, verdict NOT READY
   a1           the A1 (ILCE-1) 4.00 files and coprocessor image (the same sensor)   -> identity DIFFERS, verdict NOT READY
   fx30         the FX30 6.01 files and coprocessor image                            -> identity DIFFERS, verdict NOT READY
   fx2          the FX2 1.01 files and coprocessor image                             -> identity DIFFERS, verdict NOT READY
@@ -27,6 +29,7 @@ mapping, unmapped again, and nothing of the camera core's log memory mapped (kit
 and the other way round, the published check libraries of the FX30, FX3, FX2, ZV-E1 and A7S III kits run on a stock A1 II: each must say NOT
 READY (an A1 II owner might run one of those kits; their apply scripts start only after a READY check).
 """
+import itertools
 import json
 import struct
 import sys
@@ -112,8 +115,8 @@ def klog_bytes():
     return bytes(b)
 
 
-def model(build="a1m2_400", applied=False, screen=True, reserve=True, exists=False, enc="ogfile2560_hs_s_a1m2_v2", system="ntsc", sensor="ogsq_a1m2_v1",
-          logs=True):
+def model(build="a1m2_400", applied=False, screen=True, reserve=True, exists=False, enc="ogfile2560_hs_s_a1m2_v2", system="ntsc", sensor="ogsq_a1m2_v2",
+          logs=True, words=None):
     cp = bytearray(ex(build, "nflasha8/cpapp-b.bin"))
     av = bytearray(ex(build, "nflasha3/av-cam.bin"))
     libs = {n: ex(build, "nflasha15/lib" + n) for n in ("/libmpr.so", "/libsencore.so", "/libJiritsu.so")}
@@ -134,7 +137,7 @@ def model(build="a1m2_400", applied=False, screen=True, reserve=True, exists=Fal
         for p in fl["patches"]:
             o, new = int(p["file_off"], 16), bytes.fromhex(p["new"])
             (lm if p["binary"] == "libmpr.so" else av)[o:o + len(new)] = new
-        if sensor == "ogsq_a1m2_v1":            # kit v2: the default (and test3) applies F16 with the squeeze design
+        if sensor.startswith("ogsq_"):          # the full apply sets F16 with the squeeze design
             for s in design("fehold_a1m2_v1")["sites"]:
                 a = int(s["ram_address"], 16)
                 cp[a - BASE:a - BASE + 4] = bytes.fromhex(s["new"])
@@ -142,6 +145,9 @@ def model(build="a1m2_400", applied=False, screen=True, reserve=True, exists=Fal
             for s in sc["sites"]:
                 a = int(s["ram_address"], 16)
                 cp[a - BASE:a - BASE + 4] = bytes.fromhex(s["new"])
+    for s in design(words)["sites"] if words else ():         # a words-form design (test 7) on its own
+        a, new = int(s["ram_address"], 16), bytes.fromhex(s["new"])
+        cp[a - BASE:a - BASE + len(new)] = new
     lm_at = 0x7F82D15000
     maps = b"".join(b"%x-%x r-xp 00000000 b3:0f 100 /usr/lib%s\n" % (a, a + ((len(libs[n]) + 0xFFF) & ~0xFFF), n.encode())
                     for n, a in (("/libsencore.so", 0x7F80000000), ("/libJiritsu.so", 0x7F81000000), ("/libmpr.so", lm_at)))
@@ -209,6 +215,9 @@ def log_problems(which, case, r):
 
 def main():
     ok = True
+    part, parts = (int(x) for x in sys.argv[sys.argv.index("--part") + 1].split("/")) if "--part" in sys.argv else (1, 1)
+    turn = itertools.count()
+    mine = lambda: next(turn) % parts == part - 1           # this process's share of the cases
     screen_n = sum(1 for s in FACTS["cp_sites"] if s["name"].startswith("screen"))
     hard = [s for s in FACTS["cp_sites"] if not s["name"].startswith(("outsize_guard",))]
     for which in ("check", "dump"):
@@ -217,7 +226,9 @@ def main():
                                ("applied", {"applied": True}, ("VERDICT READY", "TARGET")),
                                ("no-screen", {"applied": True, "screen": False}, ("VERDICT READY", "TARGET")),
                                ("no-meta", {"applied": True, "enc": "ogfile2560_hs_s_a1m2_v1"}, ("VERDICT READY", "TARGET")),
-                               ("real-rows", {"applied": True, "sensor": "ogh2880_a1m2_v1"}, ("TARGET",)),
+                               ("real-rows", {"applied": True, "sensor": "ogh2880_a1m2_v2"}, ("TARGET",)),
+                               ("test7", {"words": "fhband_a1m2_v2"}, ("VERDICT NOT READY",)),
+                               ("older-kit", {"applied": True, "sensor": "ogsq_a1m2_v1"}, ("VERDICT NOT READY",)),
                                ("a1", {"build": "a1_400"}, ("VERDICT NOT READY", "DIFFERS from the 4.00 update")),
                                ("fx30", {"build": "fx30_601"}, ("VERDICT NOT READY", "DIFFERS from the 4.00 update")),
                                ("fx2", {"build": "fx2_101"}, ("VERDICT NOT READY", "DIFFERS from the 4.00 update")),
@@ -225,6 +236,8 @@ def main():
                                ("no-reserve", {"reserve": False}, ("VERDICT NOT READY", "av-cam.bin is not read")),
                                ("no-logs", {"logs": False}, ("VERDICT READY",)),
                                ("exists", {"exists": True}, ())):
+            if not mine():
+                continue
             r, text = run(lib, **kw)
             problems = []
             if r.bad:
@@ -261,11 +274,20 @@ def main():
                 if case == "real-rows":                    # R5 in place of L5: tables and matrix TARGET, the four picture records OTHER
                     sn = [ln for ln in text.split("\n") if ln.startswith("site record_")]
                     tm = [ln for ln in text.split("\n") if ln.startswith(("site crop", "site window", "site pdaf", "site lc ", "site readout", "site geometry", "site matrix_"))]
-                    if len(sn) != 4 or not all("OTHER" in ln for ln in sn) or len(tm) != 9 or not all(ln.endswith("  TARGET") for ln in tm):
+                    if len(sn) != 4 or not all("OTHER" in ln for ln in sn) or len(tm) != 14 or not all(ln.endswith("  TARGET") for ln in tm):
                         problems.append("real-rows sensor sites: %s" % (sn + tm))
-                if case in ("stock", "applied"):           # the sensor design's thirteen sites are hard
+                if case in ("test7", "older-kit"):      # what this kit's check says about a camera that is not in one of its own two states
+                    st = {ln.split(" ")[1]: ln.split("  ", 1)[1] for ln in text.split("\n") if ln.startswith(("site matrix_", "site window", "site record_", "site readout"))}
+                    want7 = {"matrix_win_on": "TARGET", "matrix_win_start_lo": "TARGET", "matrix_win_start_hi": "TARGET", "matrix_win_rows_hi": "TARGET",
+                             "matrix_win_rows_lo": "OTHER", "matrix_start": "STOCK", "matrix_half": "STOCK", "matrix_r90": "STOCK", "window": "STOCK"}
+                    want_old = {"matrix_win_on": "STOCK", "matrix_win_rows_lo": "STOCK", "matrix_start": "TARGET", "matrix_half": "TARGET", "matrix_r90": "TARGET",
+                                "window": "OTHER", "readout": "OTHER", "record_8c0_left": "OTHER"}
+                    for k, v in (want7 if case == "test7" else want_old).items():
+                        if st.get(k) != v:
+                            problems.append("%s reads %s, not %s" % (k, st.get(k), v))
+                if case in ("stock", "applied"):           # the sensor design's eighteen sites are hard
                     sn = [ln for ln in text.split("\n") if ln.startswith(("site crop", "site window", "site pdaf", "site lc ", "site readout", "site geometry", "site record_", "site matrix_"))]
-                    if len(sn) != 13 or not all(ln.endswith("  " + ("TARGET" if case == "applied" else "STOCK")) for ln in sn):
+                    if len(sn) != 18 or not all(ln.endswith("  " + ("TARGET" if case == "applied" else "STOCK")) for ln in sn):
                         problems.append("sensor sites: %s" % sn)
                 if which == "dump" and case == "stock" and text.count("cppage ") != sum(k for _, _, k in FACTS["dump_ranges"]):
                     problems.append("dump pages: %d" % text.count("cppage "))
@@ -284,11 +306,13 @@ def main():
         if not path.is_file():
             print(f"foreign {kit}: library not here, skipped")
             continue
+        if not mine():
+            continue
         r, text = run(path.read_bytes())
         good = not r.bad and "VERDICT NOT READY" in text and verdict in text and not (set(r.writes) - {E.RESULT})
         print(f"foreign {kit:12} on a stock A1 II: {'ok, NOT READY' if good else 'FAILED'}  {r.bad or ''}")
         ok &= good
-    print("ALL PASS" if ok else "FAILED")
+    print(("ALL PASS" if parts == 1 else "PART %d OF %d PASSES" % (part, parts)) if ok else "FAILED")
     return 0 if ok else 1
 
 

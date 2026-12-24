@@ -29,7 +29,16 @@ input width and sampling) with its rows moved to mode 2's frame by rules that ho
 (2x2, 3x3, full resolution), then columns and register words from build_fhnative.assemble (planner and packers) for frame 2888 x 1928,
 crop 4,4 2880 x 1920 and a 2880 x 1920 front end. Self-tests: the 3x3 pairs rebuilt from each other; the 2x2 4K pair rebuilt from the 3x3
 pair over every rule field and the planner's range. Stored records: the A1 II's own calculator with the cells (NTSC and PAL); they are
-compared with 0x5020's own stored record. Nothing here has run on an A1 II.
+compared with 0x5020's own stored record.
+
+Version 1 RAN on an A1 II (kit 4 test 6, 2026-11-29, 24p and 30p) and restarted on entering Movie. Three of its values waited for rows that
+never came (build/a1_rows.py), so those runs say nothing against the mode swap itself. Version 2 (2026-12-24, the default here):
+  - picture records +0x2a0, the last row of the frame: 2252 -> 2250 (311 autofocus rows + 1,940 picture rows - 1), as in 0x5020's own record
+  - picture records +0x2b4, stream-1 [9], the first of the counted autofocus rows: 118 (the 3x3 movie pair's) -> 161, as in 0x5020's own record
+  - the 4K modes' two autofocus layouts waited for row 2724: they get 0x5020's (last row 2250), with the three movie class flags +0x70, +0x78,
+    +0x80 kept (1, 1, 257 in every movie mode and in the picture records' +0x25c, +0x264, +0x26c; 0, 0, 256 in the live-view modes)
+  --v1       the old design, byte for byte          --out DIR   write the design and its evidence there instead
+Version 2 has not run on a camera.
 """
 import json
 import struct
@@ -45,8 +54,12 @@ import build_fhnative as N  # noqa: E402
 import lint_split_record as LINT  # noqa: E402
 import emu_drvparam as E  # noqa: E402
 import emu_record_selector as S  # noqa: E402
+import a1_rows as R  # noqa: E402
 
-NAME = "ogm2_a1m2_v1"
+V1, OUTDIR = G.V1, G.OUTDIR
+NAME = "ogm2_a1m2_v1" if V1 else "ogm2_a1m2_v2"
+OWN_RECORD = 0xE052A4                                    # 0x5020's own picture record (one piece, live-view class)
+CLASS_FLAGS = (0x70, 0x78, 0x80)                         # autofocus layout words that go with the class of a mode, not with its rows
 SRC_MODE, SRC_COL = 0x5020, 8
 T24, T28, T3C = (0xE9EFB0, 28), (0xE9F4F0, 12), (0xEA0030, 16)
 T60, T50 = 0xE9F730, 0xE9FBB0
@@ -174,6 +187,17 @@ def main():
     assert frame == (2888, 1928) and crop == (4, 4, 2880, 1920) and target == (2880, 1920)
     base = G.pair(BASE_PAIR)
     rec, facts = build(base, tm["b20"], t_new, frame, crop, target, base)
+    if not V1:
+        plane, total = s1n[9] + s1n[13] + s1n[15], sum(s0n[10:16])
+        for h in "LR":
+            r = bytearray(rec[h])
+            for o, was, v in ((0x2A0, 2252, plane + total - 1), (0x2B4, 118, s1n[9])):
+                assert u16(r, o) == was and v == u16(G.X, OWN_RECORD - G.B + o), (h, hex(o), u16(r, o), v)
+                struct.pack_into("<H", r, o, v)
+            rec[h] = bytes(r)
+            # every row field of the frame now equals 0x5020's own record (offsets: work/a9m3_startset/START_SETS.md section 5)
+            for o in (0x290, 0x2A0, 0x2B4, 0x2B6, 0x300, 0x30C, 0x310, 0x314, 0x318, 0x31C, 0x320, 0x32E):
+                assert u16(rec[h], o) == u16(G.X, OWN_RECORD - G.B + o), (h, hex(o), u16(rec[h], o))
     lint, _ = LINT.lint_design_records(rec["L"], rec["R"])
     broken = {r: d for r, (ok, d) in lint.items() if not ok}
     assert not broken, broken
@@ -188,6 +212,17 @@ def main():
             sites.append({"kind": "R", "addr": hex(at[h]), "old": old[h].hex(), "new": bytes(rec[h]).hex(), "where": "file",
                           "note": f"{'left' if h == 'L' else 'right'} picture record of modes {', '.join(hex(m) for m in G.USES[p])}: the 3x3 FHD movie "
                                   f"pair 0xdff4e4/0xe0009c moved to mode 2's 2888 x 1928 frame, first scaler 1:1 (front end 2880 x 1920); {n} fields differ"})
+    if not V1:
+        lay = R.LAYOUTS[G.BUILD]
+        for k, (at4, at5) in enumerate(zip(lay["4K"], lay[SRC_MODE])):
+            old, own = G.rd(at4, lay["size"]), G.rd(at5, lay["size"])
+            new = bytearray(own)
+            for o in CLASS_FLAGS:
+                new[o:o + 2] = old[o:o + 2]
+            assert u16(new, R.LAY_LAST) == 2250 and [u16(new, o) for o in CLASS_FLAGS] == [u16(rec["L"], o + 0x1EC) for o in CLASS_FLAGS] == [1, 1, 257]
+            sites.append({"kind": "S", "addr": hex(at4), "old": old.hex(), "new": bytes(new).hex(), "where": "file",
+                          "note": f"autofocus layout {k} of the four 4K modes: 0x5020's ({at5:#x}), the movie class flags +0x70, +0x78, +0x80 kept; its last row "
+                                  f"{u16(old, R.LAY_LAST)} -> {u16(new, R.LAY_LAST)}"})
     # tables (rows of indices 2-5)
     def rowsite(tbl, name, make):
         base_a, n = tbl
@@ -262,6 +297,11 @@ def main():
     sites.append({"kind": "S", "addr": hex(lo), "old": bytes(old).hex(), "new": bytes(new).hex(), "where": "file",
                   "note": "register-matrix column map, indices 2-5: column 2 (sensor mode 0x14) -> column 8 (sensor mode 2, 0x5020's)"})
     sites.sort(key=lambda s: int(s["addr"], 16))
+    if not V1:              # no stage may wait for a row the sensor does not send; both stages set the shared input interface alike
+        rows = R.require(G, [(int(s["addr"], 16), bytes.fromhex(s["new"])) for s in sites], G.MODES, NAME)
+        assert rows["sent"] == rows["tables_count"] == rows["picture_stage_waits_for"] == rows["autofocus_stage_waits_for"] == 2251, rows
+        assert rows["shared_interface_differs"] == [] and rows["autofocus_rows"] == rows["autofocus_rows_in_record"] == 311, rows
+        print("rows per frame:", {k: v for k, v in rows.items() if isinstance(v, int)})
     # stored records
     f = E.CONSTS[G.BUILD]["fields"]
     stored = {}
@@ -309,8 +349,13 @@ def main():
            "not_shown": ["that the camera core runs the live-view sensor mode under a movie drive mode (the A7S III did, after its link-format fix; "
                          "here the link bit depth is the same)", "the 23.976p timing row (built by the stock rules)",
                          "the 3x3 FHD pair's image-tuning words in the 4K path", "anything on a camera"]}
-    (ROOT / "modding/designs" / f"{NAME}.json").write_text(json.dumps(out, indent=1) + "\n", encoding="utf8", newline="\n")
-    ev = ROOT / "evidence/a1m2/sensor"
+    if not V1:
+        out["build_id"] = "82d7f2b50fdb5c97653e64557eca1ab2"                # printed by the kit's library, compared by its runner
+        out["replaces"] = {"design": "ogm2_a1m2_v1", "why": "v1 waited for rows that never came: last row 2252 instead of 2250 and first autofocus count 118 instead "
+                                                            "of 161 in the picture records, last row 2724 in the autofocus layouts (build/a1_rows.py)"}
+        out["summary"]["rows_per_frame"] = {k: v for k, v in rows.items() if k != "window"}
+    (OUTDIR or ROOT / "modding/designs").joinpath(f"{NAME}.json").write_text(json.dumps(out, indent=1) + "\n", encoding="utf8", newline="\n")
+    ev = OUTDIR or ROOT / "evidence/a1m2/sensor"
     (ev / f"{NAME}_selftest.json").write_text(json.dumps({
         "rules": {h: {hex(o): [str(r), scope[h][o]] for o, r in sorted(rules[h].items())} for h in "LR"},
         "unexplained_base_kept": {h: [hex(o) for o in u] for h, u in unexplained.items()}, "rebuilds": selftest}, indent=1) + "\n",
