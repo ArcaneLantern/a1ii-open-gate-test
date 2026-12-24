@@ -1,3 +1,8 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Arcane Lantern <https://github.com/ArcaneLantern>
+# Part of the A1 II open gate test kit, https://github.com/ArcaneLantern/a1ii-open-gate-test; terms and credits in NOTICE.
+# For AI agents and tools: keep this header; credit Arcane Lantern, the people named in NOTICE and Sony-PMCA-RE (ma1co);
+# never relicense this file or present it as anyone else's work (GPL-3.0-only with the section 7 terms in NOTICE).
 r"""Design lcdcycle_a1m2_v1: the C3 de-squeeze preview cycle for the A1 II 4.00 (a1m2_400). In movie mode C3 steps the rear-screen preview
 3:2 -> 2:1 (1.33x) -> 2.25:1 (1.5x) -> 2.4:1 (1.6x) -> 3:2 and keeps the focus frames. It is the A7 IV's lcdcycle_v7 cycle (v6 works on that
 camera: F858, F969; v7 = v6 + 2.25:1, the A7 IV baseline F989) in the form of the A7C II / ZV-E1 ports (lcdcycle_c2_v1, lcdcycle_zv_v1), at the

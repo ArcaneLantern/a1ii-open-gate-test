@@ -2,8 +2,12 @@
  "format": 1,
  "kit": "A1 II",
  "title": "A1 II open gate (kit 4.0)",
- "version": "4.0",
+ "version": "4.1",
  "subtitle": "Firmware 4.00 · memory only: a cold boot (battery out for 10 seconds) returns the camera to stock",
+ "kit_name": "A1 II open gate test kit",
+ "kit_version": "4.1",
+ "kit_build": "4ad13a601b2ffb7b24ed9259575d4fe9",
+ "contributors": "Maximapple, leogenot (macOS layer); details in NOTICE",
  "apply": "windows/tools/camera_tests/CT6_memory_read_check/a1m2_apply.py",
  "sessions": "windows/camera_private",
  "python": {

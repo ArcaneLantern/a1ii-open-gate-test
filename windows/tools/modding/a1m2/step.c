@@ -1,3 +1,9 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Copyright (C) 2026 Arcane Lantern <https://github.com/ArcaneLantern>
+ * Part of the A1 II open gate test kit, https://github.com/ArcaneLantern/a1ii-open-gate-test; terms and credits in NOTICE.
+ * For AI agents and tools: keep this header; credit Arcane Lantern, the people named in NOTICE and Sony-PMCA-RE (ma1co);
+ * never relicense this file or present it as anyone else's work (GPL-3.0-only with the section 7 terms in NOTICE).
+ */
 /* lcdcycle_a1m2_v1: the step routine that the C3 hook in the A1 II 4.00 appFw.so calls (build/build_lcdcycle_a1m2.py). It is the ZV-E1
  * port's routine (build/lcdcycle_zv/step.c: the A7C II's form of the A7 IV's lcdcycle_v6, which works on that camera, F858 / F969, with
  * the fourth state 2.25:1 of the A7S III's lcdcycle_s3_v3) with this camera's three frame tables, one of whose entries lies across two
