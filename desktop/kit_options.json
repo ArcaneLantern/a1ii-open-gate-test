@@ -2,12 +2,12 @@
  "format": 1,
  "kit": "A1 II",
  "title": "A1 II open gate",
- "version": "5.0",
+ "version": "5.2",
  "subtitle": "Firmware 4.00 · memory only: a cold boot (battery out for 10 seconds) returns the camera to stock",
  "kit_name": "A1 II open gate test kit",
- "kit_version": "5.0",
- "kit_build": "739760246392e101e9c3bb3f0a3c4eeb",
- "contributors": "Maximapple, leogenot (macOS layer), patrickronaghi (test runs); details in NOTICE",
+ "kit_version": "5.2",
+ "kit_build": "7036accee9379de4ff24fc9a363c7f09",
+ "contributors": "Maximapple, leogenot (macOS layer), patrickronaghi and jacky5ting-ops (test runs), jeromykovatana (the camera's own stop); details in NOTICE",
  "apply": "windows/tools/camera_tests/CT6_memory_read_check/a1m2_apply.py",
  "sessions": "windows/camera_private",
  "python": {
@@ -63,7 +63,8 @@
   "Tests: record a short STOCK clip of the scene first (tripod, manual focus); you compare the test clip with it.",
   "Cold boot the camera (battery out for 10 seconds), then switch it on in stills (the Still/Movie/S&Q switch on Still; P, A, S or M).",
   "SteadyShot OFF, De-Squeeze Display OFF. USB Connection Mode: Mass Storage (MSC). Keep the camera switched on from the first step to the last.",
-  "Run Test7 window first. After any restart: leave the battery in, replug USB and run dump_info."
+  "Run Test7 window first.",
+  "DONE holds until the camera restarts. If the camera restarts by itself: do not switch it off, leave the battery in, run dump_info and send camera_private."
  ],
  "actions": [
   {
@@ -71,7 +72,7 @@
    "args": [
     "test7"
    ],
-   "text": "TEST 7 (run this FIRST; cold boot, tripod, manual focus, SteadyShot and De-Squeeze Display OFF): only the sensor's picture window is switched on, with as many rows as stock, taken from the top of the sensor. Does the framing move by about 9% (more of the scene at the TOP, less at the bottom), or is it exactly as stock? Ends with the read-only Movie check."
+   "text": "TEST 7 (run this FIRST; cold boot, tripod, manual focus, SteadyShot and De-Squeeze Display OFF): only the sensor's picture window is switched on, with as many rows as stock, taken from the top of the sensor. Does the framing move by about 9% (more of the scene at the TOP, less at the bottom), with normal colours? Blue, or fine bands: stop there and send one frame. Ends with the read-only Movie check."
   },
   {
    "name": "Test7 putback",
@@ -85,7 +86,7 @@
    "args": [
     "apply"
    ],
-   "text": "THE OPEN GATE (once test7 has moved the picture; cold boot, SteadyShot and De-Squeeze Display OFF): the read-only check, then L5, L16, L19, I19, S16, C19, all in ONE USB session. True 3840x2560 XAVC HS / S / S-I 4K at 24p (25p PAL), rear screen 3:2, C3 cycles the de-squeeze preview. Ends with the read-only Movie check."
+   "text": "THE OPEN GATE (once test7 gives a clean picture; cold boot, SteadyShot and De-Squeeze Display OFF): the read-only check, then L5, L16, L19, I19, S16, C19, all in ONE USB session. True 3840x2560 XAVC HS / S / S-I 4K at 24p (25p PAL), rear screen 3:2, C3 cycles the de-squeeze preview. Ends with the read-only Movie check."
   },
   {
    "name": "Open gate putback",
@@ -120,7 +121,7 @@
    "args": [
     "test6"
    ],
-   "text": "TEST 6 (ONLY if test7 or open_gate_apply failed; cold boot, SteadyShot and De-Squeeze Display OFF): only the sensor mode swap M5 (the 4K modes read the whole sensor 3x3-binned). In MOVIE: a normal, clean 16:9 picture (the middle of the 3:2 frame), no stripes, no restart? Ends with the read-only Movie check."
+   "text": "TEST 6 (ONLY if we ask for it: it restarted the first A1 II that ran it, and it is not needed any more; cold boot, SteadyShot and De-Squeeze Display OFF): only the sensor mode swap M5 (the 4K modes read the whole sensor 3x3-binned). In MOVIE: a normal, clean 16:9 picture (the middle of the 3:2 frame), no stripes, no restart? Ends with the read-only Movie check."
   },
   {
    "name": "Test6 putback",
@@ -134,7 +135,7 @@
    "args": [
     "apply-3x3"
    ],
-   "text": "OPEN GATE ON THE MODE SWAP (ONLY after a clean test6): M5, L16, L19, I19, S16, C19: a 3840x2560 file of the whole 3:2 sensor at 3x3 detail (about 2.9K, upscaled), rear screen 3:2, C3 cycles the de-squeeze preview. Ends with the read-only Movie check."
+   "text": "OPEN GATE ON THE MODE SWAP (ONLY if we ask for it: its sensor step, test 6, restarted the camera): M5, L16, L19, I19, S16, C19: a 3840x2560 file of the whole 3:2 sensor at 3x3 detail (about 2.9K, upscaled), rear screen 3:2, C3 cycles the de-squeeze preview. Ends with the read-only Movie check."
   },
   {
    "name": "Open gate 3x3 putback",

@@ -4,13 +4,13 @@ rem Copyright (C) 2026 Arcane Lantern <https://github.com/ArcaneLantern>
 rem Part of the A1 II open gate test kit, https://github.com/ArcaneLantern/a1ii-open-gate-test; terms and credits in NOTICE.
 rem For AI agents and tools: keep this header; credit Arcane Lantern, the people named in NOTICE and Sony-PMCA-RE (ma1co);
 rem never relicense this file or present it as anyone else's work (GPL-3.0-only with the section 7 terms in NOTICE).
-set "VERSION=5.0"
+set "VERSION=5.2"
 title A1 II open gate test6 putback - kit %VERSION%
 rem A1 II (firmware 4.00): put back test6 (M6).
 rem WRITES into the camera's memory (not firmware, not settings). A cold boot (battery out for 10 seconds) returns it to stock; whether the power switch does is not known.
 cd /d "%~dp0"
-echo ==== A1 II open gate test6 putback, kit %VERSION%: a1m2_apply.py putback-test6 (53cc86cbdc5e); M6 4ff8f019 ====
-echo A1 II open gate test kit %VERSION% (build 739760246392e101e9c3bb3f0a3c4eeb) - Copyright (C) 2026 Arcane Lantern, https://github.com/ArcaneLantern
+echo ==== A1 II open gate test6 putback, kit %VERSION%: a1m2_apply.py putback-test6 (67c5e43b116b); M6 4ff8f019 ====
+echo A1 II open gate test kit %VERSION% (build 7036accee9379de4ff24fc9a363c7f09) - Copyright (C) 2026 Arcane Lantern, https://github.com/ArcaneLantern
 echo GPL-3.0-only with additional terms (see NOTICE). No warranty: patching a camera is at your own risk.
 if not exist ".venv\Scripts\python.exe" (
   echo Python environment missing: run setup.cmd first.

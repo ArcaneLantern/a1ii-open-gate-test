@@ -7,10 +7,10 @@
 # never relicense this file or present it as anyone else's work (GPL-3.0-only with the section 7 terms in NOTICE).
 # A1 II (firmware 4.00): TEST 5 (ONLY if test7 moved the picture but open_gate_apply restarted the camera; cold boot, tripod, SteadyShot OFF): the full-height sensor step with the stock-size picture taken from the BOTTOM of the frame. Compare the BOTTOM edge with stock: A) a normal 16:9 picture framed about 9% LOWER, or B) a purple/black band and/or a restart? Ends with the read-only Movie check.
 # WRITES into the camera's memory (not firmware, not settings). A cold boot (battery out for 10 seconds) returns it to stock; whether the power switch does is not known.
-VERSION="5.0"
+VERSION="5.2"
 printf '\033]0;%s\007' "A1 II open gate test5 bottom band - kit $VERSION"
-echo "==== A1 II open gate test5 bottom band, kit $VERSION: a1m2_apply.py test5 (53cc86cbdc5e); T5 e61a590f ===="
-echo "A1 II open gate test kit $VERSION (build 739760246392e101e9c3bb3f0a3c4eeb) - Copyright (C) 2026 Arcane Lantern, https://github.com/ArcaneLantern"
+echo "==== A1 II open gate test5 bottom band, kit $VERSION: a1m2_apply.py test5 (67c5e43b116b); T5 e73a0bdf ===="
+echo "A1 II open gate test kit $VERSION (build 7036accee9379de4ff24fc9a363c7f09) - Copyright (C) 2026 Arcane Lantern, https://github.com/ArcaneLantern"
 echo "GPL-3.0-only with additional terms (see NOTICE). No warranty: patching a camera is at your own risk."
 cd "$(dirname "$0")" || exit 1
 "$PWD/run.sh" apply test5 "$@"

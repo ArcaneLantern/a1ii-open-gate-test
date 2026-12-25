@@ -24,6 +24,12 @@ The A1 II counterpart of fx30_run.py (A1 II port, 2026-11-26): this camera's lib
 software is the A7 IV's family; its image processor's sensor tables and picture records are the A1's (the same sensor). In the 4K sensor mode
 the picture has its own window registers (on/off, first row, rows / 4), which the open gate sets, with the autofocus rows to match, in the 4K
 modes' own column of the register matrix (modding/A1M2_PORT.md).
+
+Kit 5.1 (2026-12-24): a check and a dump end with WHAT THIS SAYS (what_it_says.py): whether the steps are in place, everything is at stock after a run
+that ended in DONE, or the state is a mixed one. A dump also reads the crash record in the camera core's kept log. Report only: no step changed.
+
+Kit 5.2 (2026-12-25): the picture window starts on row 79 instead of 83 (THE START ROW, below), and a dump compares the sensor's registers with the
+register matrix in the camera's memory instead of the firmware file's (decode_pages; found by jacky5ting-ops, issue 4 of this repository).
 """
 import argparse
 import json
@@ -42,11 +48,12 @@ sys.path.insert(0, str(HERE / "helper_a1m2"))
 import ct1_common as c  # noqa: E402
 import ct6_level1_run as R  # noqa: E402
 import restart_log  # noqa: E402
+import what_it_says  # noqa: E402
 
 FIRMWARE, MODEL, BUILD = "4.00", "ILCE-1M2", "a1m2_400"
 S3 = HERE / "helper_a1m2"                      # this kit's folder (the name S3 is kept from s3_run.py)
-PINS = {"check": ("libJit_a1m2_check.so", "5ad23fed1d86ccb5a51f4b4f94bedc08bb51f77055f37e80aff9302ccc4e03bb"),      # a1m2read_v5 (2026-12-24: the picture window's cells)
-        "dump": ("libJit_a1m2_dump.so", "af81d56e3f80bbf866f24fbe39494a5bbb22ca26d9117ea1deaef28decdd6ed5")}       # + the kernel log, the view page
+PINS = {"check": ("libJit_a1m2_check.so", "b8d9096ef779043cd23ab1789961626d1d2e3700a132a4fab062acb40f3e6ac2"),      # a1m2read_v6 (2026-12-25: the v3 designs)
+        "dump": ("libJit_a1m2_dump.so", "0162a6ab040f5e92ac1774c98a195fed2c91ea2832f7799ae8975ed480e01953")}       # + the kernel log, the view page
 LEVELS = {"check": 101, "dump": 102}              # numbers outside the A7 IV runner's own levels: none of its level-specific code runs
 # THE WRITE STEPS. Each is one library built from the A7 IV helper's write code with this camera's tables (helper_a1m2/build_a1m2_write.sh).
 # They change the running camera's memory until a cold boot. They are run through a1m2_apply.py, never by a launcher of the read-only kit.
@@ -55,32 +62,38 @@ LEVELS = {"check": 101, "dump": 102}              # numbers outside the A7 IV ru
 # off: the sensor kept sending its fixed 16:9 band while the tables waited for the full height, so the camera restarted (patrickronaghi's
 # tripod comparison, issue 2 of this repository, measured it: the picture had not moved). L5, R5 and T5 now switch the picture window on at
 # full height; P16 is the small test of the same registers and comes first.
+# Kit 5.2 (2026-12-25), THE START ROW: a window of this read-out setting starts on a step of 8 sensor rows. Every start in Sony's own movie modes of
+# this setting is 7 more than a multiple of 8, and the focus magnifier's code rounds its position down to 8 rows. The v2 designs of kit 5.0 started
+# on row 83, four rows off that step: an A1 II recorded with them, for whole clips and without a restart, but with a strong
+# blue cast and fine bands that repeat every 8 sensor rows (issue 4 of this repository: jacky5ting-ops's runs, Maximapple's reading of the start row).
+# The v3 designs start on row 79, with the row margins of Sony's own cropped 2x2 mode 0x7e0. They have not run on a camera.
 WRITE_STEPS = {
-    # P16/P17 (test7): fhband_a1m2_v2, five register-matrix words and nothing else. As many rows as stock, taken from the top of the sensor: no
+    # P16/P17 (test7): fhband_a1m2_v3, five register-matrix words and nothing else. As many rows as stock, taken from the top of the sensor: no
     # stage can run out of rows, and the framing moves by about 9% of the picture height if the sensor obeys the window registers.
-    "P16": ("libJit_a1m2_P16.so", "0f220010f80e76bcfbffcfe08e86920299bd488b4cf1044d8e76e36eefb3f374",
-            "apply the window test fhband_a1m2_v2 (the 4K modes' picture window switched on at the top of the sensor, as many rows as stock: 5 register-matrix cells; test7)"),
-    "P17": ("libJit_a1m2_P17.so", "38b0da13992a049b16c1b75abd97d938851459abc58dd5b8a85483186cdf6e9c", "put back the window test fhband_a1m2_v2"),
-    "L5": ("libJit_a1m2_L5.so", "5d11561b485353183a8b993eb89a64a7160723f5a4677534333cd9bb088cd446",
-           "apply the sensor-side design ogsq_a1m2_v2 (the 4K mode's 2x2-binned picture window made full height, 4320x2880, in modes 0x820/0x2820/0x8c0/0x28c0: "
+    "P16": ("libJit_a1m2_P16.so", "8d084ea9e40469da8345a1d3008e7b895bc9de7568075fc105c45de5f67fccff",
+            "apply the window test fhband_a1m2_v3 (the 4K modes' picture window switched on at the top of the sensor, as many rows as stock: 5 register-matrix cells; test7)"),
+    "P17": ("libJit_a1m2_P17.so", "84846cce53c4f4419e198fd227a375751aaba26020c569553a99f0d951257f10", "put back the window test fhband_a1m2_v3"),
+    "L5": ("libJit_a1m2_L5.so", "2538df1ae97b9cc2ea79a0f898150ddfaf939ff1b927bfa765962cc4b8f8710e",
+           "apply the sensor-side design ogsq_a1m2_v3 (the 4K mode's 2x2-binned picture window made full height, 4320x2880, in modes 0x820/0x2820/0x8c0/0x28c0: "
            "8 register-matrix cells, 6 table spans, 4 picture records squeezed into the stock 4320x2430 front end, the 4 stored records with 27/32)"),
-    "L6": ("libJit_a1m2_L6.so", "24fcecc993ea84db96706c38bc06e6d6cddb0f5ee3ce67b361938dc64868af47", "put back the sensor-side design ogsq_a1m2_v2"),
-    # R5/R6: the real-rows alternative (ogh2880_a1m2_v2): the same window, the first scaler keeps all 2,880 rows (4320x2880 front end) and the second
+    "L6": ("libJit_a1m2_L6.so", "6f2e31dd566fc54a09e0b2a375e86934aa11a741d325016b515f3b07a77cd46e", "put back the sensor-side design ogsq_a1m2_v3"),
+    # R5/R6: the real-rows alternative (ogh2880_a1m2_v3): the same window, the first scaler keeps all 2,880 rows (4320x2880 front end) and the second
     # scaler makes 3840x2560 at 1.125 on both axes. Apply with --real-rows instead of L5; R6 puts it back (L6 refuses R5's records, and the reverse).
-    "R5": ("libJit_a1m2_R5.so", "acabf6295a912c9d03cf790db9b9c0ee6690f2fcb6f10f4332e954ede68f1afa",
-           "apply the sensor-side design ogh2880_a1m2_v2 (the same full-height window; the first scaler keeps every row: 4320x2880 front end)"),
-    "R6": ("libJit_a1m2_R6.so", "48f676dc78ff9bfee403814dc3a46d2d38bd61b9584b579c9e40da94e6443910", "put back the sensor-side design ogh2880_a1m2_v2"),
-    # T5/T6 (test5): ogbb_a1m2_v2 = the full design's sensor side with the stock-size 2,446-row stage taken 444 rows further down, so that its last row
+    "R5": ("libJit_a1m2_R5.so", "7cf4afa28dfa36f6e6d3aa8226207c1219b66ecf6e097d40c94988071a6f3ea6",
+           "apply the sensor-side design ogh2880_a1m2_v3 (the same full-height window; the first scaler keeps every row: 4320x2880 front end)"),
+    "R6": ("libJit_a1m2_R6.so", "72bedc998e6f81a0e801a3d86e765e128db51a57573c1fbb5a3b118c1422acb5", "put back the sensor-side design ogh2880_a1m2_v3"),
+    # T5/T6 (test5): ogbb_a1m2_v3 = the full design's sensor side with the stock-size 2,446-row stage taken 444 rows further down, so that its last row
     # is the last one the sensor sends (first scaler 1:1): a normal 16:9 picture framed about 9% lower if the full height arrives, a band at the
     # bottom and a restart if it does not. A diagnostic for the case that test7 works and the full apply does not.
-    "T5": ("libJit_a1m2_T5.so", "e61a590f723d71f05597a7679aeefe5413d591e4de2a639abe63671228a93ac5",
-           "apply the diagnostic sensor step ogbb_a1m2_v2 (full-height sensor window, the stock-size picture taken from the bottom of the frame: test5)"),
-    "T6": ("libJit_a1m2_T6.so", "36cec039aebead745ad9d047da7cc8e38b497f03b017c6821f08ae989a7fd61a", "put back the diagnostic sensor step ogbb_a1m2_v2"),
-    # M5/M6 (test6, open_gate_3x3): ogm2_a1m2_v2 = the SENSOR MODE SWAP, the way out if the picture window does not work: the four 4K movie modes get
+    "T5": ("libJit_a1m2_T5.so", "e73a0bdf6486b7ef3c606df70196b85ce6e19775a47c57530366e45bf72a4fa3",
+           "apply the diagnostic sensor step ogbb_a1m2_v3 (full-height sensor window, the stock-size picture taken from the bottom of the frame: test5)"),
+    "T6": ("libJit_a1m2_T6.so", "ce87fd7f1324835783a7ee6184609f18061a1b14484044520cee013be1c43023", "put back the diagnostic sensor step ogbb_a1m2_v3"),
+    # M5/M6 (test6, open_gate_3x3): ogm2_a1m2_v2 = the SENSOR MODE SWAP, the way out had the picture window not worked: the four 4K movie modes get
     # the 3x3-binned full-height live-view mode 0x5020's sensor set-up (column map 2 -> 8, its table rows, both timing tables, geometry, its own
     # autofocus tables) and picture records rebuilt for its 2888x1928 frame (first scaler 1:1, front end 2880x1920): the whole sensor at about 2.9K
     # detail. v1 (kits 4.0 and 4.1) waited for rows that never come: last row 2252 where the frame ends at 2250, first autofocus row 118 instead of
-    # 161, and the 4K mode's autofocus table (up to row 2724). Its restarts say nothing against the mode swap.
+    # 161, and the 4K mode's autofocus table (up to row 2724). v2 has the right ones, and restarted the first A1 II that ran it all the same, on
+    # switching to MOVIE (issue 4 of this repository; the cause is not known). Not needed: the picture window records.
     "M5": ("libJit_a1m2_M5.so", "26b532fa80c563ddc93aea83588e65ce20006af41fd8654df78d9e8335c9ae46",
            "apply the sensor mode swap ogm2_a1m2_v2 (the 4K modes read the whole sensor 3x3-binned, 2880x1920: 18 sites and the four stored records)"),
     "M6": ("libJit_a1m2_M6.so", "4ff8f0194de1ae20164dd28464889d5084e36182b3a1503bd0d2c7af148b5309", "put back the sensor mode swap ogm2_a1m2_v2"),
@@ -108,10 +121,15 @@ WRITE_STEPS = {
     "C20": ("libJit_a1m2_C20.so", "c3167a72f599033619ca3171c8d77822632934833e158c1d1f78d2e1f7a78c38", "put back the C3 preview routine lcdcycle_a1m2_v1"),
 }
 PINS.update({k: v[:2] for k, v in WRITE_STEPS.items()})
+# This body's facts for WHAT THIS SAYS, the last lines of a check and a dump (what_it_says.py). The camera's own stop ("FW: S-Ele Refresh ng force
+# exception") is the function at 0x509bf0 of this firmware's cpapp-b.bin; the crash records that testers' cameras kept hold the same addresses.
+SAYS = what_it_says.camera(
+    WRITE_STEPS, elsewhere=("I19", "I20", "C19", "C20"), elsewhere_words="XAVC S-I and the C3 preview", others=("R5", "T5", "M5", "P16"),
+    switch_clears_log=True, own_stop=(0x509c76, 0x509c69), own_stop_from=0x509f33, frames="fp", stamp="r9")
 LEVELS.update({k: {"L": 200, "S": 300, "C": 400, "N": 500, "I": 700, "R": 800, "F": 900, "T": 1100, "M": 1200, "P": 1300}[k[0]] + int(k[1:]) for k in WRITE_STEPS})
 # The sensor steps' libraries print the build id of their design; a step whose library prints another one does not count as done.
-STEP_BUILD = {"L5": "b7911cd7691e4add252c511e6b0e3ae5", "R5": "cbebf079dd84410c759ccebf9829e670", "T5": "5cb63597118bf48045c80406711b1e97",
-              "M5": "82d7f2b50fdb5c97653e64557eca1ab2", "P16": "87f9e3a5600caa03345e025268eb1d68"}
+STEP_BUILD = {"L5": "a0790c9c85ebb26ebe05c777b1a79c9b", "R5": "e978c607809f5b159afdc21cfa336e2e", "T5": "910bb0263736b051af46d661e6b52735",
+              "M5": "82d7f2b50fdb5c97653e64557eca1ab2", "P16": "f7646ed5926ed7c41b39d8f922888386"}
 STEP_BUILD.update({"L6": STEP_BUILD["L5"], "R6": STEP_BUILD["R5"], "T6": STEP_BUILD["T5"], "M6": STEP_BUILD["M5"], "P17": STEP_BUILD["P16"]})
 WHICH = "check"
 DESIGN_MODES = ("0x820", "0x2820", "0x8c0", "0x28c0")
@@ -263,6 +281,17 @@ def restart_verdict(read_utc, f, logs, pages):
     return restart_log.verdict(logs.get("klog", b""), read_utc, restart_log.last_write(before), in_place(f), exception_lines(pages))
 
 
+def since_then(f):
+    """What happened since the newest apply, for WHAT THIS SAYS, as the restart check above has it: that dates every restart, so it goes before what the
+    camera core's log says alone. None if it cannot tell: what_it_says then goes by that log."""
+    r, crashed = f.get("restart") or {}, bool(((f.get("decoded") or {}).get("kept_log") or {}).get("crash_records"))
+    return {"restarted": [what_it_says.THEN_AND_NOW, "  IT RESTARTED BY ITSELF (when: see the top of this report)" + (
+                ": see the crash record below." if crashed else ". It was switched off and on after that, which clears the crash record." if r.get("switched_since") else ".")],
+            "switched off": [what_it_says.THEN_AND_NOW, "  It was switched off and on after that run. The main processor's log shows no restart by itself since then."],
+            "battery out": [what_it_says.THEN_AND_NOW, "  The battery was out after that run, which clears both logs. If it had restarted by itself before that, the crash record is gone."],
+            "gone": ["  They are gone, although the main processor's log shows no new start of the camera since: were they put back from another computer or a phone?"]}.get(r.get("state"))
+
+
 def check_result(data):
     """The facts of a result file. Keys the A7 IV runner prints, plus this helper's own under "s3"."""
     if WHICH in WRITE_STEPS:
@@ -356,6 +385,39 @@ def window_text(got):
         got["autofocus_start"], got["autofocus_half_height"], got["autofocus_reg_0x5d"])
 
 
+def shadow_lines(sr):
+    """The register check in words: the closest column of the matrix in the camera's memory, and what the 4.00 file's own matrix gives."""
+    best, score, by_file = sr["closest_column"], sr["rows_equal_per_column"], sr["rows_equal_per_column_of_the_file"]
+    first = max(range(len(by_file)), key=lambda k: by_file[k])
+    out = ["sensor register shadow: closest matrix column %d (%d of %d rows equal; columns with the same score %s; modes %s), compared with %s"
+           % (best, score[best], sr["rows"], sr["columns_with_the_same_score"], ", ".join(sr["modes_using_it"]), sr["compared_with"])]
+    if score != by_file:
+        out.append("  compared with the 4.00 file's matrix: closest column %d (%d of %d), column 2, the 4K modes', %d" % (first, by_file[first], sr["rows"], by_file[2]))
+    return out
+
+
+def model_pages(state, foreign=False):
+    """The dump's pages that hold the register matrix and the sensor register shadow, on a camera in a 4K movie mode with one state of this kit in
+    its matrix ("stock", "test7", "open_gate"). 13 of the 100 registers hold values of the moment, as on the camera of issue 4. foreign: one more
+    matrix byte is not the file's."""
+    ref, pages = reference(), {}
+    rows, col = [(a, bytearray.fromhex(h)) for a, h in ref["matrix"]], ref["open_gate_column"]
+    ours = {cell["row"]: cell[state] for cell in ref["window_cells"].values()}
+    for i, v in ours.items():
+        rows[i][1][col] = v
+    moment = [i for i, (_, cols) in enumerate(rows) if i not in ours and cols[1] == cols[col]][:13]
+
+    def put(addr, data):
+        for o, x in enumerate(data, addr):
+            pages.setdefault(o & ~0xFFF, ("model", bytearray(4096)))[1][o & 0xFFF] = x
+
+    for i, (a, cols) in enumerate(rows):
+        put(a, bytes([cols[col] ^ 0x55 if i in moment else cols[col]]))
+    rows[moment[0]][1][20] ^= foreign
+    put(int(ref["matrix_address"], 16), b"".join(struct.pack("<I", a) + cols for a, cols in rows))
+    return pages
+
+
 def delivered(record, steps, mode_swap=False):
     """The size the first scaler's records deliver, from the state of the picture record and the last steps applied; None if not known."""
     if mode_swap:
@@ -390,27 +452,40 @@ def decode_pages(pages):
             addr, n = addr + take, n - take
         return bytes(b)
 
-    # the sensor register shadow against each column of the register matrix (28 columns). The open gate changes eight cells of column 2, the column
-    # of the four 4K modes, in place: five for the picture window (off -> on, first row 83, 724 x 4 rows), three for the autofocus rows
+    kept = what_it_says.kept_log(mem(what_it_says.KEPT_LOG, what_it_says.KEPT_LOG_BYTES), SAYS)      # the camera core's own log: restarts, crash records
+    if kept:
+        out["kept_log"] = kept
+    # The register matrix in the camera's memory (100 registers, one column per sensor setting). The open gate changes eight cells of column 2, the
+    # column of the four 4K modes, in place: five for the picture window (off -> on, first row 79, 724 x 4 rows), three for the autofocus rows.
     rows = [(a, bytes.fromhex(h)) for a, h in ref["matrix"]]
-    ncol = ref["matrix_columns"]
-    shadow = [(a, mem(a, 1)) for a, _ in rows]
-    if all(v is not None for _, v in shadow):
-        score = [sum(1 for (a, cols), (_, v) in zip(rows, shadow) if cols[k] == v[0]) for k in range(ncol)]
-        best = max(range(ncol), key=lambda k: score[k])
-        users = [ref["mode_ids"][i] for i, col in enumerate(ref["column_map"]) if col == best]
-        out["sensor_registers"] = {"rows": len(rows), "rows_equal_per_column": score, "closest_column": best, "modes_using_it": users,
-                                   "columns_with_the_same_score": [k for k in range(ncol) if score[k] == score[best]],
-                                   "rows_differing_from_it": [[i, hex(a), cols[best], v[0]] for i, ((a, cols), (_, v)) in enumerate(zip(rows, shadow)) if cols[best] != v[0]][:64]}
-        now = {name: shadow[cell["row"]][1][0] for name, cell in ref["window_cells"].items()}
-        out["sensor_window_registers_now"] = {"cells": now, "state": window_state(now, ref["window_cells"]) if best == ref["open_gate_column"] else "another mode"}
-    m0 = int(ref["matrix_address"], 16)
-    got = mem(m0, ref["matrix_row_bytes"] * len(rows)) if (m0 & ~0xFFF) in pages else None
+    ncol, width, cells = ref["matrix_columns"], ref["matrix_row_bytes"], ref["window_cells"]
+    got, live = mem(int(ref["matrix_address"], 16), width * len(rows)), None
     if got is not None:
         want = b"".join(struct.pack("<I", a) + cols for a, cols in rows)
+        at = {name: width * cell["row"] + 4 + ref["open_gate_column"] for name, cell in cells.items()}
+        col2 = {name: got[o] for name, o in at.items()}
         out["matrix_equals_file"] = got == want
-        col2 = {name: got[ref["matrix_row_bytes"] * cell["row"] + 4 + ref["open_gate_column"]] for name, cell in ref["window_cells"].items()}
-        out["matrix_column_2_window_cells"] = {"cells": col2, "state": window_state(col2, ref["window_cells"])}
+        out["matrix_column_2_window_cells"] = {"cells": col2, "state": window_state(col2, cells)}
+        if all(got[o] == want[o] or o in at.values() for o in range(len(want))):
+            live = [got[width * i + 4:width * (i + 1)] for i in range(len(rows))]
+    # The sensor register shadow (what the camera sent last) against each column of that matrix. Kit 5.2 compares it with the matrix in the camera's
+    # memory, if that is the file's everywhere but in those eight cells, else with the file's. The kits before it always took the file's: with the
+    # full open gate applied, column 1 (the APS-C modes, whose window is on as well) then came out ahead of column 2 by 81 to 79 of 100, and the
+    # window registers "as last sent" were missing (issue 4 of this repository). The score against the file's matrix is kept beside it.
+    shadow = [mem(a, 1) for a, _ in rows]
+    if None not in shadow:
+        sent, stock = b"".join(shadow), [cols for _, cols in rows]
+        table = live or stock
+        score, by_file = ([sum(cols[k] == v for cols, v in zip(t, sent)) for k in range(ncol)] for t in (table, stock))
+        best = max(range(ncol), key=lambda k: score[k])
+        users = [ref["mode_ids"][i] for i, col in enumerate(ref["column_map"]) if col == best]
+        out["sensor_registers"] = {"rows": len(rows), "compared_with": "the matrix in the camera's memory" if live else "the 4.00 file's matrix",
+                                   "rows_equal_per_column": score, "closest_column": best, "modes_using_it": users,
+                                   "columns_with_the_same_score": [k for k in range(ncol) if score[k] == score[best]],
+                                   "rows_equal_per_column_of_the_file": by_file,
+                                   "rows_differing_from_it": [[i, hex(a), table[i][best], sent[i]] for i, (a, _) in enumerate(rows) if table[i][best] != sent[i]][:64]}
+        now = {name: sent[cell["row"]] for name, cell in cells.items()}
+        out["sensor_window_registers_now"] = {"cells": now, "state": window_state(now, cells) if best == ref["open_gate_column"] else "another mode"}
     # the stored drive-parameter records against the emulated ones, and the window the four design modes' records program
     r0, size = int(ref["records_address"], 16), ref["record_size"]
     recs, window = {}, {}
@@ -508,7 +583,7 @@ def run_helper(data):
     try:
         import emu_a1m2
     except Exception:
-        text = "a1m2read a1m2read_v5 %s for ILCE-1M2 4.00; read-only\n== file /proc/version\nLinux (simulated)\n\n== end 18 bytes\n== summary\nVERDICT READY (canned)\n== done\n" % WHICH
+        text = "a1m2read a1m2read_v6 %s for ILCE-1M2 4.00; read-only\n== file /proc/version\nLinux (simulated)\n\n== end 18 bytes\n== summary\nVERDICT READY (canned)\n== done\n" % WHICH
         return text.encode(), "canned"
     r, text = emu_a1m2.run(bytes(data))
     if r.bad:
@@ -599,6 +674,14 @@ def selftest(lib):
                       "dump (kit v4) on a camera holding M5 (%s): all 10 shared sites and the four stored records read as the mode swap, NOT READY" % system.upper())
     for ok, what in restart_log.selftest():
         check(ok, what)
+    if WHICH not in WRITE_STEPS:                    # the last argument: what the registers and the stack hold where it does not matter
+        if sim.how == "emulated":
+            check(what_it_says.verdict(f, SAYS) == "stock", "normal run: WHAT THIS SAYS reads the stock camera as stock")
+        done.extend(what_it_says.selftest(SAYS, "d067ee614b9ed20fdb263b3109a0efe1"))
+        since = lambda state, crashes=0, **more: "\n".join(since_then({"restart": dict(more, state=state), "decoded": {"kept_log": {"crash_records": [{}] * crashes}}}) or ())
+        check("BY ITSELF (" in since("restarted", 1) and "crash record below" in since("restarted", 1) and "clears the crash record" in since("restarted", switched_since=True)
+              and not any("BY ITSELF (" in since(x) for x in ("switched off", "battery out", "gone")) and "started again" not in since("gone") and since_then({}) is None
+              and not since("not known") and not since("not applied"), "WHAT THIS SAYS tells a restart, the power switch and the battery apart as the restart check does")
     kp = (b"GOLK\x00Initialize kprint log @ 0x000E0000\x00[register dump]\x00r0: 0x00000000  r1: 0x014cb50c\x00"
           b"r4: 0x0125e8e0  r5: 0x014cb508\x00ip: 0x00e8d5c6  sp: 0x02c37f18  lr: 0x00509c69  pc: 0x00509c76\x00"
           b"Running Task: CAM_VD_SEQUENCE (tid:0x00000094)\x00[Exception Syndrome]\x00cause: 4(data abort)\x00"
@@ -609,8 +692,20 @@ def selftest(lib):
     cells = reference()["window_cells"]
     states = {key: window_state({n: v[key] for n, v in cells.items()}, cells) for key in ("stock", "test7", "open_gate")}
     check(states == {"stock": "stock", "test7": "test 7", "open_gate": "open gate"} and "OFF" in window_text({n: v["stock"] for n, v in cells.items()})
-          and "ON, first row 83, 2452 rows" in window_text({n: v["test7"] for n, v in cells.items()}) and "ON, first row 83, 2896 rows" in window_text({n: v["open_gate"] for n, v in cells.items()}),
+          and "ON, first row 79, 2452 rows" in window_text({n: v["test7"] for n, v in cells.items()}) and "ON, first row 79, 2896 rows" in window_text({n: v["open_gate"] for n, v in cells.items()}),
           "the sensor's window cells are read as stock, test 7 and open gate")
+    seen = {key: decode_pages(model_pages(key)) for key in states}
+    check(all(d["sensor_registers"]["closest_column"] == 2 and d["sensor_registers"]["rows_equal_per_column"][2] == 87
+              and d["sensor_window_registers_now"]["state"] == states[key] for key, d in seen.items()),
+          "in a 4K movie mode the sensor's registers are recognised with every state of this kit applied (column 2, 87 of 100)")
+    reg = seen["open_gate"]["sensor_registers"]
+    by_file, text = reg["rows_equal_per_column_of_the_file"], "\n".join(shadow_lines(reg))
+    check(by_file[1:3] == [81, 79] and "column 2 (87 of 100" in text and "closest column 1 (81 of 100), column 2, the 4K modes', 79" in text
+          and len(shadow_lines(seen["stock"]["sensor_registers"])) == 1,
+          "with the full open gate the 4.00 file's matrix alone would name column 1, 81 to 79 (issue 4): the report shows both")
+    other = decode_pages(model_pages("open_gate", foreign=True))["sensor_registers"]
+    check(other["compared_with"] == "the 4.00 file's matrix" and other["rows_equal_per_column"] == by_file,
+          "a register matrix that differs from the file anywhere else is not trusted: the file's own is used")
     check(delivered("STOCK", []) == delivered("TARGET", ["L5"]) == delivered("OTHER", ["T5"]) == [4320, 2430] and delivered("OTHER", ["R5"]) == [4320, 2880]
           and delivered("OTHER", []) is None and delivered("OTHER", ["M5"], True) == [2880, 1920], "the first scaler's size is known for every sensor step")
     s, sim, stopped = R.simulate(lib, R.body_run, files={R.LIB_PATH.decode(): b"someone else's"})
@@ -649,6 +744,8 @@ def report(session, facts, which):
         return
     lines = ["A1 II 4.00 %s, %s" % (which, time.strftime("%Y-%m-%d %H:%M:%S")), f["header"], f["verdict"]]
     rl = restart_log.describe(f["restart"], "A1 II") if f.get("restart") else []
+    if rl and since_then(f) and what_it_says.verdict(f, SAYS) == "encoder only":
+        rl.append("  (that is the camera core; the encoder side still holds its steps: see WHAT THIS SAYS at the end)")
     lines += rl
     if f.get("logs") or f.get("log_headers"):           # kit v3 (dump): what the camera core and the kernel printed, first
         lines.append("logs copied: %s" % (", ".join("%s %d bytes" % kv for kv in f.get("logs", {}).items()) or "none"))
@@ -671,8 +768,7 @@ def report(session, facts, which):
     if d:
         sr = d.get("sensor_registers")
         if sr:
-            lines.append("sensor register shadow: closest matrix column %d (%d of %d rows equal; columns with the same score %s; modes %s)"
-                         % (sr["closest_column"], sr["rows_equal_per_column"][sr["closest_column"]], sr["rows"], sr["columns_with_the_same_score"], ", ".join(sr["modes_using_it"])))
+            lines += shadow_lines(sr)
         lines.append("register matrix equals the file: %s" % d.get("matrix_equals_file"))
         mc, sw = d.get("matrix_column_2_window_cells"), d.get("sensor_window_registers_now")
         if mc:
@@ -724,9 +820,11 @@ def report(session, facts, which):
                 lines.append("  picture ratio on the screen (0x1fafa4, what C3 sets): %s" % dp["c3_ratio_constants"])
             if "screen_words" in dp:
                 lines.append("  screen step words: %(stock)d stock, %(new)d applied, %(other)d other" % dp["screen_words"])
-    session.save_bytes("a1m2_report.txt", ("\n".join(lines) + "\n").encode())
+    words = what_it_says.block(session, f, SAYS, c.PRIVATE_ROOT, since=since_then(f))
+    session.save_bytes("a1m2_report.txt", ("\n".join(lines + words) + "\n").encode())
     for ln in lines[:8 + len(rl) + len(f.get("log_headers", [])) + len(f.get("log_lines", []))] + lines[-6:]:
         session.say(ln)
+    return words                                    # main() prints them last, below the lines about the USB connection
 
 
 def last_saved_sha():
@@ -762,7 +860,7 @@ def main():
     selftest(lib)                                   # the flow must pass on the simulated camera on the day, before the real one
     import ct1_stage2_service as service
     R.CLEAR_SHA = a.clear_result or last_saved_sha()
-    body = R.body_remove_only if a.remove_only else R.body_run
+    body, words = R.body_remove_only if a.remove_only else R.body_run, []
     with c.Session("remove_only" if a.remove_only else "a1m2_%s" % a.which, test="CT6") as session:
         session.results.update(firmware_shown_on_camera=a.firmware_shown, model=MODEL, which=a.which, library_sha256=PINS[a.which][1],
                                pc={"platform": platform.platform(), "python": sys.version.split()[0]})
@@ -778,7 +876,7 @@ def main():
                     session.save_bytes("cp_%s_%08x.bin" % (name, addr), blob)
                 for name, blob in sorted(facts.pop("_logs", {}).items()):          # klog.bin (kit v3 also camlog_first.bin, camlog_last.bin)
                     session.save_bytes("%s.bin" % name, blob)
-                report(session, facts, a.which)
+                words = report(session, facts, a.which) or []
         finally:
             time.sleep(3)
             c.print_pnp(session, "after the stop request")
@@ -787,9 +885,11 @@ def main():
                 "yes" if out.get("library_sent") else "no",
                 {False: "no (confirmed)", True: "YES", None: "not sent" if not out.get("library_sent") and not a.remove_only else "UNKNOWN"}[out.get("library_on_camera_after")]))
             if a.which in WRITE_STEPS:
-                print("This was a WRITE step. A cold boot (battery out for 10 seconds) undoes everything written. Keep the camera on between steps.")
+                print("This was a WRITE step. What it wrote stays until the camera restarts. A cold boot (battery out for 10 seconds) undoes everything written. Keep the camera on between steps.")
             else:
                 print("Nothing on the camera was changed. Unplug and replug the USB cable before another run; a cold boot (battery out) clears the result file.")
+    if words:
+        print("\n" + "\n".join(words), flush=True)
 
 
 if __name__ == "__main__":
