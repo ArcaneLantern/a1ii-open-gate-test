@@ -11,13 +11,13 @@ helper_fx30/emu_fx30_write.py with this camera's models and steps, plus the FX3 
 A7S III kit's C3-routine cases (helper_s3/emu_s3_write.py):
   - coprocessor transfers must be whole 64-byte lines to or from the allocated buffer; a transfer TOWARDS the coprocessor may change only
     bytes of a listed site, and only to that site's stock or new bytes (of the variant in use);
-  - L5/L6 (ogsq_a1m2_v3), R5/R6 (ogh2880_a1m2_v3), T5/T6 (ogbb_a1m2_v3, test5) and M5/M6 (ogm2_a1m2_v2, test6): the sensor object 0x1790350 -> control -> +0x6cc -> parameter object {vtable, 44,
+  - L5/L6 (ogsq_a1m2_v4), R5/R6 (ogh2880_a1m2_v4), T5/T6 (ogbb_a1m2_v4, test5) and M5/M6 (ogm2_a1m2_v2, test6): the sensor object 0x1790350 -> control -> +0x6cc -> parameter object {vtable, 44,
     ids, 0, records} -> the 0x170-byte stored records; the four modes the designs change (0x820, 0x2820, 0x8c0, 0x28c0) hold the A1 II's
     emulated stock records of one timing system (build/emu_drvparam.py a1m2_400 with the 60 Hz or the 50 Hz table), the others a filler.
     readcheck.c's MULTI_REC path must pick the variant every record holds and refuse a camera whose records agree on none;
     M5/M6 is the mode swap: BOTH timing tables are among its sites, and its PAL stored records come from the 50 Hz rows. Each sensor step
     also against the others' states and against an older kit's (nothing written), and the printed build ids;
-  - L16/L17, S16/S17, F16/F17 (one code word of the loaded image), P16/P17 (test7: the picture window's five register-matrix words): the
+  - L16/L17, S16/S17, F16/F17 (one code word of the loaded image), P16/P17 (test7: four of the picture window's register-matrix words): the
     movie size table as the A1 II's set-up fills it (build/emu_size_table.py a1m2_400), and the loaded image for the screen and matrix words;
   - L19/L20, N19, I19/I20: av-cam.bin at its physical address and libmpr.so in the process's own mapping;
   - C19/C20: appFw.so's first mapping (0x4d0e000 bytes: the r-x segment's whole pages, the cave in its zero tail) in the process.
@@ -162,9 +162,9 @@ def main():
                 return False
         return True
 
-    # ---- L5 / L6 (ogsq_a1m2_v3), R5 / R6 (ogh2880_a1m2_v3), T5 / T6 (ogbb_a1m2_v3, test5), M5 / M6 (ogm2_a1m2_v2, the mode swap): 18 sites
+    # ---- L5 / L6 (ogsq_a1m2_v4), R5 / R6 (ogh2880_a1m2_v4), T5 / T6 (ogbb_a1m2_v4, test5), M5 / M6 (ogm2_a1m2_v2, the mode swap): 18 sites
     # each and the four stored records, NTSC or PAL
-    des = {"L": design("ogsq_a1m2_v3"), "R": design("ogh2880_a1m2_v3"), "T": design("ogbb_a1m2_v3"), "M": design("ogm2_a1m2_v2")}
+    des = {"L": design("ogsq_a1m2_v4"), "R": design("ogh2880_a1m2_v4"), "T": design("ogbb_a1m2_v4"), "M": design("ogm2_a1m2_v2")}
 
     def recs_of(d):
         return {s: {int(m, 16): (RECS + v["index"] * REC, bytes.fromhex(v[s]["stock"]), bytes.fromhex(v[s]["design"])) for m, v in d["stored_records"].items()}
@@ -204,7 +204,7 @@ def main():
     def state(mem, kind, system):
         vals = [(mem.read(a, 1)[0], pr) for a, pr in allowed_for(kind, system).items()]
         return "stock" if all(v == pr[0] for v, pr in vals) else "new" if all(v == pr[1] for v, pr in vals) else "mixed"
-    for kind, (sa, sb), title in (("L", ("L5", "L6"), "ogsq_a1m2_v3"), ("R", ("R5", "R6"), "ogh2880_a1m2_v3"), ("T", ("T5", "T6"), "ogbb_a1m2_v3"),
+    for kind, (sa, sb), title in (("L", ("L5", "L6"), "ogsq_a1m2_v4"), ("R", ("R5", "R6"), "ogh2880_a1m2_v4"), ("T", ("T5", "T6"), "ogbb_a1m2_v4"),
                                   ("M", ("M5", "M6"), "ogm2_a1m2_v2")):
         La, Lb = lib(sa), lib(sb)
         nsites = len(des[kind]["patches"])
@@ -258,21 +258,24 @@ def main():
         r, t = go(b_lib, mem, {k: v for kind in des for k, v in allowed_for(kind, "ntsc").items()})
         ok(not r.bad and r.n_writes == 0 and changed_only(mem, before, {}),
            f"{b_label} on a camera holding {a_kind}5's state: nothing is written")
-    # an older kit's state (the v1 designs of kits up to 4.1, still applied in this power-on): no step of this kit writes over it or puts it back
-    for old_name in ("ogsq_a1m2_v1", "ogh2880_a1m2_v1", "ogbb_a1m2_v1", "ogm2_a1m2_v1", "fhband_a1m2_v1"):
+    # an older kit's state (the v1 designs of kits up to 4.1 and the v3 designs of kit 5.2, still applied in this power-on): no step of this kit writes over it or puts it back
+    for old_name in ("ogsq_a1m2_v1", "ogh2880_a1m2_v1", "ogbb_a1m2_v1", "ogm2_a1m2_v1", "fhband_a1m2_v1",
+                     "ogsq_a1m2_v3", "ogh2880_a1m2_v3", "ogbb_a1m2_v3", "fhband_a1m2_v3"):
         old_d = design(old_name)
         mem = camera()
-        for p in old_d["patches"]:
-            mem.write(int(p["addr"], 16), bytes.fromhex(p["new"]))
-        for m, (a, _, _) in recs["L"]["ntsc"].items():
+        words = "patches" not in old_d                    # the last kit's test 7: matrix words only
+        for p in old_d["sites"] if words else old_d["patches"]:
+            mem.write(int(p["ram_address" if words else "addr"], 16), bytes.fromhex(p["new"]))
+        for m, (a, _, _) in () if words else recs["L"]["ntsc"].items():
             mem.write(a, bytes.fromhex(old_d["stored_records"][hex(m)]["ntsc"]["design"]))
         before = mem.snapshot()
         every = {}
         for kind in des:
             for k, v in allowed_for(kind, "ntsc").items():
                 every[k] = every.get(k, ()) + v
-        wrote = [s for s in ("L5", "L6", "R5", "R6", "T5", "T6", "M5", "M6") for r, t in (go(lib(s), mem, every),) if r.bad or r.n_writes]
-        ok(not wrote and changed_only(mem, before, {}), f"every sensor step of this kit on a camera holding {old_name}'s state (an older kit): nothing is written")
+        steps = ("L5", "L6", "R5", "R6", "T5", "T6") + (("P16", "P17") if words else ("M5", "M6"))      # M5 has its own cells (below)
+        wrote = [s for s in steps for r, t in (go(lib(s), mem, every),) if r.bad or r.n_writes]
+        ok(not wrote and changed_only(mem, before, {}), f"{len(steps)} sensor steps of this kit on a camera holding {old_name}'s state (an older kit): nothing is written")
     mem = camera()
     mem.write(int(des["L"]["patches"][4]["addr"], 16) + 6, b"\x55")
     r, t = go(L5, mem, al)
@@ -326,7 +329,7 @@ def main():
         ok(not r.bad and r.n_writes == 0 and changed_only(mem, before, {}), f"{label} on an A1 II, its chain led to the A1 II's records: nothing is written")
 
     # test7's step against the sensor steps' states: neither writes over the other
-    dp = design("fhband_a1m2_v3")
+    dp = design("fhband_a1m2_v4")
     p_new = [(int(s["ram_address"], 16), bytes.fromhex(s["new"])) for s in dp["sites"]]
     for a_kind in des:
         mem = camera()
@@ -343,7 +346,7 @@ def main():
         r, t = go(lib(s), mem, allowed_for(s[0], "ntsc"))
         ok(not r.bad and r.n_writes == 0 and changed_only(mem, before, {}), f"{s} on a camera holding test7's state (P16): nothing is written")
     # the mode swap uses another matrix column (the four modes' column map is its site), so M5 on test7's state would change its own sites and
-    # leave test7's five words, which no 4K mode reads then; the apply never gets there: its read-only check says NOT READY on test7's state
+    # leave test7's four words, which no 4K mode reads then; the apply never gets there: its read-only check says NOT READY on test7's state
     mem = camera()
     for a, b in p_new:
         mem.write(a, b)
@@ -360,7 +363,7 @@ def main():
             m.write(t_ + 8 * k, struct.pack("<2HI", w, h, mid))
         return m
     for name, s_apply, s_back in (("outsz2560_a1m2_v1", "L16", "L17"), ("lcdfill_a1m2_v1", "S16", "S17"), ("fehold_a1m2_v1", "F16", "F17"),
-                                  ("fhband_a1m2_v3", "P16", "P17")):
+                                  ("fhband_a1m2_v4", "P16", "P17")):
         dw = design(name)
         w_allowed = {}
         for s in dw["sites"]:

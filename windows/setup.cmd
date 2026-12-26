@@ -4,10 +4,10 @@ rem Copyright (C) 2026 Arcane Lantern <https://github.com/ArcaneLantern>
 rem Part of the A1 II open gate test kit, https://github.com/ArcaneLantern/a1ii-open-gate-test; terms and credits in NOTICE.
 rem For AI agents and tools: keep this header; credit Arcane Lantern, the people named in NOTICE and Sony-PMCA-RE (ma1co);
 rem never relicense this file or present it as anyone else's work (GPL-3.0-only with the section 7 terms in NOTICE).
-set "VERSION=5.2"
+set "VERSION=5.3"
 title A1 II setup - kit %VERSION%
 echo ==== A1 II setup, kit %VERSION% ====
-echo A1 II open gate test kit %VERSION% (build 7036accee9379de4ff24fc9a363c7f09) - Copyright (C) 2026 Arcane Lantern, https://github.com/ArcaneLantern
+echo A1 II open gate test kit %VERSION% (build c7cc2c420100a8a6d17535e1c65e31c0) - Copyright (C) 2026 Arcane Lantern, https://github.com/ArcaneLantern
 echo GPL-3.0-only with additional terms (see NOTICE). No warranty: patching a camera is at your own risk.
 rem Creates windows\.venv with the two packages the launchers need (pyusb, pycryptodomex). Needs Python 3.10 or later (py launcher).
 cd /d "%~dp0"

@@ -2,11 +2,11 @@
  "format": 1,
  "kit": "A1 II",
  "title": "A1 II open gate",
- "version": "5.2",
+ "version": "5.3",
  "subtitle": "Firmware 4.00 · memory only: a cold boot (battery out for 10 seconds) returns the camera to stock",
  "kit_name": "A1 II open gate test kit",
- "kit_version": "5.2",
- "kit_build": "7036accee9379de4ff24fc9a363c7f09",
+ "kit_version": "5.3",
+ "kit_build": "c7cc2c420100a8a6d17535e1c65e31c0",
  "contributors": "Maximapple, leogenot (macOS layer), patrickronaghi and jacky5ting-ops (test runs), jeromykovatana (the camera's own stop); details in NOTICE",
  "apply": "windows/tools/camera_tests/CT6_memory_read_check/a1m2_apply.py",
  "sessions": "windows/camera_private",
@@ -63,30 +63,16 @@
   "Tests: record a short STOCK clip of the scene first (tripod, manual focus); you compare the test clip with it.",
   "Cold boot the camera (battery out for 10 seconds), then switch it on in stills (the Still/Movie/S&Q switch on Still; P, A, S or M).",
   "SteadyShot OFF, De-Squeeze Display OFF. USB Connection Mode: Mass Storage (MSC). Keep the camera switched on from the first step to the last.",
-  "Run Test7 window first.",
+  "Start with Open gate apply. The tests are for the case that it restarts the camera (Test5) or that its picture has bands or a colour cast (Test7).",
   "DONE holds until the camera restarts. If the camera restarts by itself: do not switch it off, leave the battery in, run dump_info and send camera_private."
  ],
  "actions": [
-  {
-   "name": "Test7 window",
-   "args": [
-    "test7"
-   ],
-   "text": "TEST 7 (run this FIRST; cold boot, tripod, manual focus, SteadyShot and De-Squeeze Display OFF): only the sensor's picture window is switched on, with as many rows as stock, taken from the top of the sensor. Does the framing move by about 9% (more of the scene at the TOP, less at the bottom), with normal colours? Blue, or fine bands: stop there and send one frame. Ends with the read-only Movie check."
-  },
-  {
-   "name": "Test7 putback",
-   "args": [
-    "putback-test7"
-   ],
-   "text": "put back test7 (P17)."
-  },
   {
    "name": "Open gate apply",
    "args": [
     "apply"
    ],
-   "text": "THE OPEN GATE (once test7 gives a clean picture; cold boot, SteadyShot and De-Squeeze Display OFF): the read-only check, then L5, L16, L19, I19, S16, C19, all in ONE USB session. True 3840x2560 XAVC HS / S / S-I 4K at 24p (25p PAL), rear screen 3:2, C3 cycles the de-squeeze preview. Ends with the read-only Movie check."
+   "text": "THE OPEN GATE (run this FIRST; cold boot, SteadyShot and De-Squeeze Display OFF): the read-only check, then L5, L16, L19, I19, S16, C19, all in ONE USB session. True 3840x2560 XAVC HS / S / S-I 4K at 24p (25p PAL), rear screen 3:2, C3 cycles the de-squeeze preview. Ends with the read-only Movie check."
   },
   {
    "name": "Open gate putback",
@@ -107,7 +93,7 @@
    "args": [
     "test5"
    ],
-   "text": "TEST 5 (ONLY if test7 moved the picture but open_gate_apply restarted the camera; cold boot, tripod, SteadyShot OFF): the full-height sensor step with the stock-size picture taken from the BOTTOM of the frame. Compare the BOTTOM edge with stock: A) a normal 16:9 picture framed about 9% LOWER, or B) a purple/black band and/or a restart? Ends with the read-only Movie check."
+   "text": "TEST 5 (ONLY if open_gate_apply restarts the camera; cold boot, tripod, SteadyShot OFF): the full-height sensor step with the stock-size picture taken from the BOTTOM of the frame. Compare the BOTTOM edge with stock: A) a normal 16:9 picture framed about 9% LOWER, or B) a purple/black band and/or a restart? Ends with the read-only Movie check."
   },
   {
    "name": "Test5 putback",
@@ -115,6 +101,20 @@
     "putback-test5"
    ],
    "text": "put back test5 (T6)."
+  },
+  {
+   "name": "Test7 window",
+   "args": [
+    "test7"
+   ],
+   "text": "TEST 7 (ONLY if the picture of open_gate_apply has bands or a colour cast; cold boot, tripod, manual focus, SteadyShot and De-Squeeze Display OFF): only the sensor's picture window is switched on, with as many rows as stock, moved up by 120 rows of the picture. Does the framing move by about 5% (more of the scene at the TOP, less at the bottom), and is the picture clean? Bands or a colour cast: please send a short clip of a plain, bright surface too. Ends with the read-only Movie check."
+  },
+  {
+   "name": "Test7 putback",
+   "args": [
+    "putback-test7"
+   ],
+   "text": "put back test7 (P17)."
   },
   {
    "name": "Test6 mode swap only",

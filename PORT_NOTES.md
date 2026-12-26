@@ -3,9 +3,10 @@
 How the open gate of the A7 IV / A7S III / FX3 kits was built for the A1 II, what was checked and how, and what is not known. Everything here
 is static reading of the 4.00 update or emulation of its own code, except the tester runs described below.
 
-Status 2026-12-25, kit 5.2: the picture window's start row corrected, and the dump's register check with it. Built and emulated. The sensor
-steps in their new form (v3: P16, L5, R5, T5) have **not run on a camera**. Their v2 forms ran on one A1 II (kit 5.0, 25 December 2026, issue 4):
-the open gate recorded 3840 × 2560 without a restart, with a blue cast and fine bands. The mode swap (M5) restarted that camera.
+Status 2026-12-26, kit 5.3: two slips in the picture records of the open gate corrected, and test 7 moved to a place that fits the map of the
+autofocus rows. Built and emulated. The sensor steps in this form (v4: L5, R5, T5, P16) have **not run on a camera**. Kit 5.0's open gate (v2)
+recorded 3840 × 2560 on one A1 II without a restart, with a blue cast and fine bands (25 December 2026, issue 4). Kit 5.2's test 7 (v3, the corrected
+start row) ran on the same camera without either, but with bands of its own. The mode swap (M5) restarted that camera.
 
 ## The firmware
 
@@ -18,7 +19,7 @@ the open gate recorded 3840 × 2560 without a restart, with a blue cast and fine
   pages of image-processor code that differ from every other body on disk (0x128000, 0x279000, 0x501000, 0xa0d000), and every write step
   refuses unless every byte it changes holds the A1 II 4.00 stock value.
 
-## Sensor side (kit 5.2: `ogsq_a1m2_v3`; alternative `ogh2880_a1m2_v3`)
+## Sensor side (kit 5.3: `ogsq_a1m2_v4`; alternative `ogh2880_a1m2_v4`)
 
 The A1 II's sensor is the A1's (the register matrices of the two bodies are identical). Its drive-parameter object has 44 drive modes.
 
@@ -44,7 +45,7 @@ The A1 II's sensor is the A1's (the register matrices of the two bodies are iden
 | Register | Cell | What it sets | Stock 4K | Test 7 | Full height |
 |---|---|---|---|---|---|
 | 0x0039 | 0x11ee7a6 | picture window on / off | 0 | 1 | 1 |
-| 0x001f, 0x0020 | 0x11ee666, 0x11ee686 | its first row (low byte, high bits) | 382, unused | 79 | 79 |
+| 0x001f, 0x0020 | 0x11ee666, 0x11ee686 | its first row (low byte, high bits) | 382, unused | 287 | 79 |
 | 0x0021, 0x0022 | 0x11ee6a6, 0x11ee6c6 | its number of rows / 4 (low byte, high bits) | 1714, unused | 613 | 724 |
 | 0x0029, 0x002a, 0x005d | 0x11ee706, 0x11ee726, 0x11ee846 | autofocus rows: start, half-height, count | 6, 25, 58 | stock | 1, 30, 63 |
 
@@ -64,7 +65,15 @@ The A1 II's sensor is the A1's (the register matrices of the two bodies are iden
     (jacky5ting-ops): once per 4 binned rows, so once per 8 sensor rows. Maximapple named the start row in the same issue, from the tables alone.
   - *Kit 5.2* takes the row margins of Sony's own cropped 2 × 2 mode 0x7e0 (6, 4, .., 4, 0) and band row 2, so LC [4] = 95 and the start is
     95 - 12 - 4 = 79. The 2,880 picture rows are the same sensor rows as before; the rows sent (3,189) and the read-out length stay too.
-  - *Not shown:* that this is the whole cause. Test 7 shows it first.
+  - *On a camera:* test 7 of kit 5.2 started on 79 (jacky5ting-ops, 26 December 2026): no blue cast, and none of the bands of 8 sensor rows.
+- **The autofocus rows' map (kit 5.3).** The sensor's autofocus pixels sit in fixed rows, the same ones in every 60 (30 in the 2 × 2 read-out). Every
+  movie picture record points at up to three bit maps of these rows (+0x948, +0x94c, +0x950; length at +0x958; loader 0x7def90)
+  and says at +0x95e at which sensor row its picture starts. In all six stock movie settings of both bodies that is the real row, crop [3].
+  - So a design has to write the row it uses, or move the picture by a multiple of 30 rows of the read-out. The full open gate writes it
+    (offset 0). Test 7 of kit 5.2 moved the picture by 224 rows and wrote nothing, so the camera corrected the wrong rows.
+  - *On a camera:* that test's clip has bands every 30 rows of the read-out (26.7 output rows; jacky5ting-ops, issue 4). Blue is lowest on rows 9 to 11 and
+    14 to 16 of every 30 in an older A1 II clip whose picture came 20 rows late; the third map marks rows 9, 10, 15 and 16.
+  - *Not shown:* that a clip is clean when the map fits. The records of the full open gate have not run at the right start row yet.
 - **Who waits:** the picture stage waits for the last row its picture record names, the autofocus stage for the last row of its layout. When a
   stage is still busy after 11 frames the camera core forces an exception ('FW: S-Ele Refresh ng', pc 0x509c76) and the camera restarts.
 
@@ -79,10 +88,13 @@ Counted this way, every result but one comes out right, on both bodies (`a1_rows
 | kit 5.0, test 7 (`fhband_a1m2_v2`) | 2,725 | 2,725 | 2,725 | recorded, blue and banded |
 | kit 5.0, open gate (`ogsq_a1m2_v2`) | 3,189 | 3,189 | 2,725 | recorded 3840 × 2560, blue and banded |
 | kit 5.0, mode swap (`ogm2_a1m2_v2`) | 2,251 | 2,251 | 2,251 | **restarted: the row count does not explain this one** |
-| **kit 5.2, test 7** (`fhband_a1m2_v3`) | 2,725 | 2,725 | 2,725 | not run |
-| **kit 5.2, open gate, real rows, test 5** (`ogsq`, `ogh2880`, `ogbb_a1m2_v3`) | 3,189 | 3,189 | 2,725 | not run |
+| kit 5.2, test 7 (`fhband_a1m2_v3`) | 2,725 | 2,725 | 2,725 | recorded, no blue cast; bands every 30 rows, from the map |
+| kit 5.2, open gate, real rows, test 5 (`ogsq`, `ogh2880`, `ogbb_a1m2_v3`) | 3,189 | 3,189 | 2,725 | not run |
+| **kit 5.3, open gate, real rows, test 5** (`ogsq`, `ogh2880`, `ogbb_a1m2_v4`) | 3,189 | 3,189 | 2,725 | not run |
+| **kit 5.3, test 7** (`fhband_a1m2_v4`) | 2,725 | 2,725 | 2,725 | not run |
 
-The builders now refuse a design in which a stage waits for more rows than the sensor sends, or whose window starts off the step of 8.
+The builders now refuse a design in which a stage waits for more rows than the sensor sends, whose window
+starts off the step of 8, whose picture lies where its map does not fit, or whose records keep another frame's row count.
 
 - **The design's other cells:** crop band row 222 -> 2 and first phase-detect block 5 -> 0; stream-0 [11..15] 2, 8, 2430, 8, 2 -> 6, 4, 2880, 4, 0;
   stream-1 phase-detect rows 114 -> 134; LC [4] 535 -> 95 (= 91 + 2 × band row in 2 × 2) and [6] 631 -> 151; read-out [11] 58 -> 63 and length
@@ -92,13 +104,19 @@ The builders now refuse a design in which a stage waits for more rows than the s
   all among them. Column geometry and every register word come from the firmware's split planner and packers (they rebuild every stock A1 II
   4K, crop and S35 pair byte for byte). Self-test: four cross-rebuilds of stock pairs from one another, 0 differing fields. Design: first
   stage 4332 × 2888 (crop 4320 × 2880), Lrc step 4855/4096 into the stock 4320 × 2430 front end, row pad 8 -> 2 (the firmware's fit; margins
-  squeezed that far record on the FX30 and the ZV-E10 II), 219 or 220 fields per record; stored records +6/+7 2/1 -> 27/16 (over +4/+5 = 2/1:
+  squeezed that far record on the FX30 and the ZV-E10 II), 227 or 228 fields per record, 178 or 179 in the pair for RAW output; stored records +6/+7 2/1 -> 27/16 (over +4/+5 = 2/1:
   27/32), NTSC and PAL variants.
-- **Real rows (`ogh2880_a1m2_v3`, R5/R6):** the same cells and window; the first scaler keeps all rows (4320 × 2880 front end), the stored
+- **Two slips in the picture records, corrected in kit 5.3.** 268 fields of a record pair follow one of the frame's row counts by the same rule in all
+  six stock movie settings (`a1_rows.py`); the builders now check every one. The designs of kits 5.0 and 5.2 left 16 of them at the stock margin
+  above the picture, 8 rows, where the new frame has 4. And the pair of modes 0x2820 and 0x28c0 (RAW output over HDMI) leaves 302 fields empty
+  where the 4K pair holds a value; our designs wrote row counts into 98 of them (test 5: 8). They stay empty now. The picture's effect of
+  either slip is not known.
+- **Real rows (`ogh2880_a1m2_v4`, R5/R6):** the same cells and window; the first scaler keeps all rows (4320 × 2880 front end), the stored
   records keep 2/1, the second scaler makes 3840 × 2560 at 1.125 on both axes.
-- **Test 7 (`fhband_a1m2_v3`, P16/P17):** only the five picture-window cells, with as many rows as stock from the top of the sensor. The framing
-  moves by 224 of 2,430 rows, 9.2 % of the picture height (more of the scene at the top).
-- **Test 5 (`ogbb_a1m2_v3`, T5/T6):** the full height with the stock-size 2,446-row stage 444 rows further down, so that its last row is the
+- **Test 7 (`fhband_a1m2_v4`, P16/P17):** only four of the picture-window cells (on, first row, number of rows; the first row's high byte is the
+  stock one and is checked, not written), with as many rows as stock. The window starts on row 287 = 527 - 240, so the picture moves by 120
+  rows of 2,430, 4.9 % of the picture height (more of the scene at the top). 240 is a multiple of the 60 rows of the map and of the step of 8.
+- **Test 5 (`ogbb_a1m2_v4`, T5/T6):** the full height with the stock-size 2,446-row stage 444 rows further down, so that its last row is the
   last one the sensor sends.
 - **Mode swap (`ogm2_a1m2_v2`, M5/M6; not needed, and it restarts the camera):** the four 4K movie modes get the 3 × 3-binned full-height live-view
   mode 0x5020's sensor set-up: the column map 0x11ef2a8 (2 -> 8), the crop, stream-0, stream-1, LC, read-out, 0x24 (class kept 0), 0x28 and
@@ -145,12 +163,12 @@ The builders now refuse a design in which a stage waits for more rows than the s
 
 | Step | SHA-256 of `libJit_a1m2_<step>.so` |
 |---|---|
-| check (`a1m2read_v6`, read-only) | b8d9096ef779043cd23ab1789961626d1d2e3700a132a4fab062acb40f3e6ac2 |
-| dump (`a1m2read_v6`, read-only) | 0162a6ab040f5e92ac1774c98a195fed2c91ea2832f7799ae8975ed480e01953 |
-| **P16 / P17 (`fhband_a1m2_v3`: test 7)** | 8d084ea9e40469da8345a1d3008e7b895bc9de7568075fc105c45de5f67fccff / 84846cce53c4f4419e198fd227a375751aaba26020c569553a99f0d951257f10 |
-| **L5 / L6 (`ogsq_a1m2_v3`: the open gate's sensor step)** | 2538df1ae97b9cc2ea79a0f898150ddfaf939ff1b927bfa765962cc4b8f8710e / 6f2e31dd566fc54a09e0b2a375e86934aa11a741d325016b515f3b07a77cd46e |
-| **R5 / R6 (`ogh2880_a1m2_v3`: `--real-rows`)** | 7cf4afa28dfa36f6e6d3aa8226207c1219b66ecf6e097d40c94988071a6f3ea6 / 72bedc998e6f81a0e801a3d86e765e128db51a57573c1fbb5a3b118c1422acb5 |
-| **T5 / T6 (`ogbb_a1m2_v3`: test 5)** | e73a0bdf6486b7ef3c606df70196b85ce6e19775a47c57530366e45bf72a4fa3 / ce87fd7f1324835783a7ee6184609f18061a1b14484044520cee013be1c43023 |
+| check (`a1m2read_v7`, read-only) | 044acd8d3c78a25c7a38a6d0b5b94133c5071bae12899e6b977586ccb4a72314 |
+| dump (`a1m2read_v7`, read-only) | 24974f6beaea9586d918681fe376c6d1581aac70fecc4bafc25b8c192300904c |
+| **L5 / L6 (`ogsq_a1m2_v4`: the open gate's sensor step)** | 4e07849f27ee36a838e04fcd36120e5574f000ec05833f66fce7ae54e805cefe / 3505c460d375aa9f519122e2df4d29bd441d5ec72da211c34c70b256d1c350eb |
+| **R5 / R6 (`ogh2880_a1m2_v4`: `--real-rows`)** | c89c88ded8b0cc4907ade40b317b71448951fbc04d9eb82112eb5df5a6d05293 / 968f095e4fa328a0413ba73b649ba886be16066f92acc4146606410acc47dc88 |
+| **T5 / T6 (`ogbb_a1m2_v4`: test 5)** | 1b109c9cb3416e89306fd7cca53ea360a816331d1839b0a1b80940a45c99e9c2 / 5f182b6b7af19987671e4df817bb57187cda6f489639a723cdebfc45cf44a875 |
+| **P16 / P17 (`fhband_a1m2_v4`: test 7)** | 6f5ac86a60668f15127fe7fb27c4fb81812c259321a7d3f4dcd640c2784b0fd2 / 8ade4815cfdcdc331a074e3a78592bdcc2602f9e7b1798fca97ce9373c152557 |
 | M5 / M6 (`ogm2_a1m2_v2`: test 6 and `open_gate_3x3`) | 26b532fa80c563ddc93aea83588e65ce20006af41fd8654df78d9e8335c9ae46 / 4ff8f0194de1ae20164dd28464889d5084e36182b3a1503bd0d2c7af148b5309 |
 | F16 / F17 (`fehold_a1m2_v1`: `--hold-view`) | bd38f3d9ef71ff426f2e9c85394613cba7b77cca8f0483b8450a0bb0cc018d90 / 2d3c1ef67737264768947e3791d40106a466f5fd3b898ad8ed1e5c442abe9211 |
 | L16 / L17 (`outsz2560_a1m2_v1`) | 2f09b46b607794fae3479d9bef9f8aad228546012ab145a859025f3a74acbfba / 2f5516ddd577bcc679120a4fef68fe3acc6ff3c292ab28daa238c9c031b56ab4 |
@@ -164,11 +182,11 @@ The builders now refuse a design in which a stage waits for more rows than the s
   (`helper_a1m2/gen_a1m2_write.py`) and constants (`build_a1m2_write.sh`): IMAGER 0x1790350, CTRL_DRVPARAM 0x6cc, REC 0x170, MULTI_REC with
   four stored records in NTSC and PAL variants; av-cam at 0x401000000; the C step with MP_LIB appFw.so. Every library rebuilds byte for byte
   from this repository's own source.
-- **Checks that pass (kit 5.2):** the camera core's own register routines run in Unicorn for each drive mode: with the new designs the four 4K
-  modes send window on, start 79, rows 613 or 724, and no other mode changes. `emu_a1m2_write.py` 192 cases (every step: apply, again, put
+- **Checks that pass (kit 5.3):** the camera core's own register routines run in Unicorn for each drive mode: with the new designs the four 4K
+  modes send window on, start 79 and 724 × 4 rows (test 7: 287 and 613 × 4), and no other mode changes. `emu_a1m2_write.py` 196 cases (every step: apply, again, put
   back, NTSC and PAL, a mixed-variant camera, lost writes, foreign bytes, null pointers, a missing mode id, guards, the sensor steps against
-  each other's states, the C routine's order and a short mapping; other cameras' kits write nothing on an A1 II). `emu_a1m2.py` 30 cases
-  (stock NTSC/PAL, applied, no screen, no meta, real rows, test 7, an older kit's state, four other bodies, no kernel log named on the command
+  each other's states, the C routine's order and a short mapping; other cameras' kits write nothing on an A1 II). `emu_a1m2.py` 32 cases
+  (stock NTSC/PAL, applied, no screen, no meta, real rows, test 7, two older kits' states, four other bodies, no kernel log named on the command
   line, ...) + 4 other cameras' kits. `a1m2_run.py <step> --selftest` for
   all 25 libraries; `a1m2_apply.py` for every launcher, each also as one simulated session. The resize set-up emulated with the new designs:
   the view keeps the records' size at every margin, so F16 is not needed (9 of 9).
@@ -177,7 +195,7 @@ The builders now refuse a design in which a stage waits for more rows than the s
   only restarts after the write count, and older ones are listed as older. Read back on 34 saved dumps from both bodies.
 - **The closing Movie check** waits for a cable that was out for 8 seconds in a row. The camera leaves USB by itself for 0.8 to 3 seconds when
   a service session ends (52 sessions measured); kit 4 took that for the unplug and read the camera while it was still in Still.
-- **The dump** (`a1m2read_v6`): what the check reads, plus the kernel log, the resize view at 0x1612c84 (seen right on a camera, 29 November),
+- **The dump** (`a1m2read_v7`): what the check reads, plus the kernel log, the resize view at 0x1612c84 (seen right on a camera, 29 November),
   the picture-window cells and the sensor's register copy with a verdict (stock, test 7, open gate, other).
 - **The dump's register check (corrected in kit 5.2).** The sensor's register copy (100 registers) is compared with every column of the
   register matrix, and the closest column names the sensor setting. Kits 5.0 and 5.1 compared it with the matrix of the 4.00 file. The full
@@ -219,11 +237,17 @@ is named here.
   - *Test 6:* 22 of 22 places read back; a restart on switching to MOVIE, the forced 'S-Ele Refresh ng' exception; stock afterwards. The rows are balanced
     this time, so the live-view sensor mode does not run under a 4K movie mode for another reason. Not followed up: the window route records.
 
+- **Run 7 (kit 5.2, 26 December 2026, jacky5ting-ops, issue 4).** Test 7 alone, 144 frames at 23.98p. Every place written and read back, no
+  restart. The view moved up by about 200 of 2,160 output rows (9.26 %; 9.22 % planned). No blue cast and none of the bands of 8 sensor rows. Left:
+  a warmer cast and fixed yellow and blue bands about 27 output rows apart. They stopped there, as the kit told them to, so the open gate of
+  kit 5.2 has not run. Maximapple pointed at the table fields that test 7 leaves at stock (LC [4], stream-0 [11], crop [3]); the record's copy
+  of crop [3] is the row the map goes by. *"A clean test 7 before the open gate"* was wrong: that test could not be clean.
+
 The A1 (same sensor, its own kit): test 5 restarted too; the ladder's rung 0 ran and rung 16 restarted, which is the row count above.
 
 ## Not known until an A1 II runs it
 
-- **Whether the picture is clean with the window's start on row 79.** Test 7 answers it.
+- **Whether the full open gate's picture is clean.** `open_gate_apply` answers it. By the tables the start row, the map and the records are right.
 - Whether the squeezed picture has the right proportions: the resize view was right on a camera, but the picture could not be judged under the bands.
 - Autofocus at full height (its layouts stay stock, as on the bodies whose open gate works).
 - Why the mode swap restarts the camera. Open differences, from Maximapple's reading in issue 4: the third fields of the 0x28 and 0x3c rows,

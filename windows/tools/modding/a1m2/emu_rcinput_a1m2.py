@@ -44,8 +44,8 @@ MARGIN_TABLE, MARGIN_OFF, MARGIN_RET = 0x1951514, 0x1951E58, 0xBCEEFC
 H = 0x30000000                                      # harness block, outside the firmware's RAM
 OBJ, OBJ2, CTX, VIEW, OUT, STACK, RET = H, H + 0x1000, H + 0x10000, H + 0x20000, H + 0x21000, H + 0x80000, H + 0x90000
 DES = ROOT / "modding/designs"
-V = "v1" if "--v1" in sys.argv else "v2" if "--v2" in sys.argv else "v3"           # the sensor designs' version: v2 = the picture window's own
-                                                    # registers (2026-12-24), v3 = its start on the sensor's 8-row step (2026-12-25)
+V = next((v for v in ("v1", "v2", "v3") if "--" + v in sys.argv), "v4")     # the sensor designs' version: v2 = the picture window's own registers (2026-12-24),
+                                                    # v3 = its start on the sensor's 8-row step (12-25), v4 = the margin right in every record field (12-26)
 
 
 def design_writes(name):

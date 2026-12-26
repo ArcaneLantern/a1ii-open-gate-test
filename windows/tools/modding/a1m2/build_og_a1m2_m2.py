@@ -298,7 +298,7 @@ def main():
                   "note": "register-matrix column map, indices 2-5: column 2 (sensor mode 0x14) -> column 8 (sensor mode 2, 0x5020's)"})
     sites.sort(key=lambda s: int(s["addr"], 16))
     if not V1:              # no stage may wait for a row the sensor does not send; both stages set the shared input interface alike
-        rows = R.require(G, [(int(s["addr"], 16), bytes.fromhex(s["new"])) for s in sites], G.MODES, NAME)
+        rows = R.require(G, [(int(s["addr"], 16), bytes.fromhex(s["new"])) for s in sites], G.MODES, NAME, raw_pair=False)
         assert rows["sent"] == rows["tables_count"] == rows["picture_stage_waits_for"] == rows["autofocus_stage_waits_for"] == 2251, rows
         assert rows["shared_interface_differs"] == [] and rows["autofocus_rows"] == rows["autofocus_rows_in_record"] == 311, rows
         print("rows per frame:", {k: v for k, v in rows.items() if isinstance(v, int)})

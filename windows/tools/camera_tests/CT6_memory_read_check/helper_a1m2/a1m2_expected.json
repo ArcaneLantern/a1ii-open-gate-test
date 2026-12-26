@@ -1,5 +1,5 @@
 {
- "label": "a1m2read_v6",
+ "label": "a1m2read_v7",
  "cp_lo": 786432,
  "cp_hi": 40894464,
  "avcam_phys": 17196646400,
@@ -310,10 +310,10 @@
   ]
  ],
  "designs": {
-  "ogsq_a1m2_v3": "7650e8d735f00268e69142a72b6388b7ca0d5e9eac3c67474d8c69d3d3484b6a",
+  "ogsq_a1m2_v4": "43d91eb6ace42ea8908b91954054bfde524eec29b989f3f2bcc081703185869a",
   "outsz2560_a1m2_v1": "095daddc117833e2a6704164685e2a0a1dade137c5d7f0fa448e1f1fec360bdb",
   "ogfile2560_hs_s_a1m2_v2": "df95a8a262f8c39bba12e5d0f6ff73e6a64e477de1307f73f96867f2e30e84b0",
   "lcdfill_a1m2_v1": "d889dff7cca3e55a4a6e5977909ce4e27fffcb873e82832d0eccb129ff930c43",
-  "ogh2880_a1m2_v3": "946ee51591384a08a07b1b7ba12746a4fd6ac532e40d4b72a4451aa60bacaf05"
+  "ogh2880_a1m2_v4": "b22ff6812b90b6eba4abba33f174b350fc8c8bed970714a6544e5d36809998c8"
  }
 }
