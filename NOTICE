@@ -78,10 +78,11 @@ additional terms above cover Arcane Lantern's material. Thank you to:
   patrickronaghi          running test 0 on a tripod against a stock clip,
                           which showed that the picture had not moved, and
                           reporting two faults of the kit (issue 2)
-  jacky5ting-ops          running test 7, the open gate and test 6 of kit 5.0
-                          and test 7 of kit 5.2 on an A1 II, measuring the
-                          bands in the clips, and
-                          finding the fault in the dump's register check
+  jacky5ting-ops          running test 7, the open gate and test 6 of kit
+                          5.0, test 7 of kit 5.2 and the open gate of kit
+                          5.3 on an A1 II, measuring the bands in the clips,
+                          and finding two faults in the report: the dump's
+                          register check and the time given for a restart
                           (issue 4)
   moonlitkat-beep         running the open gate and the ladder test on an
                           A1, with the full logs (A1 kit, issue 2)
@@ -91,7 +92,9 @@ additional terms above cover Arcane Lantern's material. Thank you to:
                           issue 2); naming the picture window's start row as
                           the likely cause of the bands of kit 5.0, and the
                           table rows that test 7 leaves at stock as a likely
-                          cause of those of kit 5.2 (issue 4)
+                          cause of those of kit 5.2; what the camera's logs
+                          do not record, and how to tell a restart in live
+                          view from one in a recording (issue 4)
   jeromykovatana          the reading of the camera's own stop in
                           CAM_VD_SEQUENCE that dump_info names
                           (zve10ii-open-gate-test issues 3, 4 and 6)

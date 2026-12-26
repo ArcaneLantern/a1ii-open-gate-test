@@ -7,10 +7,10 @@
 # never relicense this file or present it as anyone else's work (GPL-3.0-only with the section 7 terms in NOTICE).
 # The desktop window of this kit: the launchers' applies with buttons and boxes (desktop/README.md). Run setup.command first.
 # Needs a Python with Tk 8.6 (python.org's installer has it).
-VERSION="5.3"
+VERSION="5.4"
 printf '\033]0;%s\007' "A1 II window - kit $VERSION"
 echo "==== A1 II window, kit $VERSION ===="
-echo "A1 II open gate test kit $VERSION (build c7cc2c420100a8a6d17535e1c65e31c0) - Copyright (C) 2026 Arcane Lantern, https://github.com/ArcaneLantern"
+echo "A1 II open gate test kit $VERSION (build 7b4b0d23d4160feada56b3e18350a9ea) - Copyright (C) 2026 Arcane Lantern, https://github.com/ArcaneLantern"
 echo "GPL-3.0-only with additional terms (see NOTICE). No warranty: patching a camera is at your own risk."
 cd "$(dirname "$0")" || exit 1
 PY="$PWD/.venv/bin/python"

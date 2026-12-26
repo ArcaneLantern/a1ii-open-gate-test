@@ -1,18 +1,18 @@
-# A1 II open gate: test kit 5.3 (firmware 4.00)
+# A1 II open gate: test kit 5.4 (firmware 4.00)
 
 **A test kit.** The goal is an open gate on the Sony A1 II (ILCE-1M2): a **3840 × 2560 recording of the whole 3:2 sensor** in XAVC HS 4K,
 XAVC S 4K and XAVC S-I 4K at 23.98p (25p on a PAL camera), MP4 headers that say 3840 × 2560, the whole picture at 3:2 on the rear screen,
 and the C3 button cycling an anamorphic preview (3:2 → 2:1 → 2.25:1 → 2.4:1 → 3:2).
 
 **Where it stands (26 December 2026):** with kit 5.0 an A1 II recorded 3840 × 2560 clips without restarting, but the picture was blue and
-full of fine bands. Kit 5.2 moved the first row of the sensor's window. Its test 7 ran on the same camera: no blue any more, no restart, and the
-framing moved as planned. The bands that were left came from that test itself, by all we can read in the firmware. **The full open gate with this
-correction has not run on a camera yet.**
+full of fine bands. Kit 5.3 changed several things at once to cure that, and its open gate restarted the same camera. Kit 5.4 goes back to the open
+gate that recorded and changes one thing: the row the sensor's window starts on, which we think causes the blue and the bands. **It has not run on a
+camera yet.**
 
 Everything is written to the camera's memory only. A cold boot (battery out for 10 seconds) returns the camera to stock.
 
-**Right now: run `open_gate_apply` and send us a short clip.** No test has to come first. Every launcher shows **kit 5.3** in its window
-title and first line.
+**Right now: run `open_gate_apply` and send us a short clip.** In MOVIE, watch the picture for 15 to 20 seconds before you press REC. No test has to
+come first. Every launcher shows **kit 5.4** in its window title and first line.
 
 ## What the earlier kits did
 
@@ -35,29 +35,37 @@ on, and with that the camera records the taller picture.
 | 25 December | the same with APS-C/Super 35 on | recorded 3840 × 2560 without the bands, stretched vertically (the crop is not set up) |
 | 25 December | kit 5.0, test 6 (the mode swap with the right table values) | every value written and read back; the camera restarted on switching to MOVIE |
 | 26 December | kit 5.2, test 7 | recorded, no restart; no blue cast; the picture moved up by 9%, as planned; bands every 30 rows of the 4K picture, the test's own (below) |
+| 26 December | kit 5.3, `open_gate_apply`, twice | every value written and read back; the live picture broke up and **the camera restarted**, both times |
 
-## What kits 5.2 and 5.3 change
+## What kit 5.4 changes
 
-**The row the window starts on (kit 5.2).** In this read-out setting a window starts on a step of 8 sensor rows: every one of Sony's own movie
-windows starts 7 rows after a multiple of 8, and the camera's focus magnifier rounds its position to 8 rows. Kit 5.0 started on row 83, four
-rows off that step. Since kit 5.2 it is row 79. jacky5ting-ops ran test 7 with it, and the
-blue cast and the fine bands of kit 5.0 were gone ([issue 4](https://github.com/ArcaneLantern/a1ii-open-gate-test/issues/4)).
+**Kit 5.4 goes back to the open gate that recorded, with one change.** Kit 5.0's open gate recorded on jacky5ting-ops's A1 II. Kit 5.3's broke up the
+live picture and restarted the same camera, twice ([issue 4](https://github.com/ArcaneLantern/a1ii-open-gate-test/issues/4)). Between the two we had
+changed the first row of the sensor's window, the margins around the picture and some of the picture settings. So these runs cannot say which of the
+changes restarts the camera, and making them all at once was a mistake of ours. Kit 5.4 has kit 5.0's open gate again and moves only the window's first
+row, from 83 to 87, with the settings that name this row.
 
-**The bands in that clip came from test 7 itself, by all we can read in the firmware.** They repeat every 30 rows of the 4K picture. The sensor's
-autofocus pixels sit in fixed rows, the same ones in every 60 sensor rows. The camera corrects these rows with a map, and its picture settings say
-at which sensor row the picture starts. Test 7 moved the picture by 224 rows and left those settings alone, so the camera corrected the wrong
-rows. The full open gate sets both, and there they fit. So test 7 could not tell whether the open gate is right, and asking for a clean test 7
-first was a mistake of ours. **The open gate now comes first.** Test 7 stays for a later question. It now moves the picture by 120 rows, four times
-30, so that the map fits.
+**Why the first row.** In this read-out setting a window starts on a step of 8 sensor rows: every one of Sony's own movie windows starts 7 rows after
+a multiple of 8, and the camera's focus magnifier rounds its position to 8 rows. Row 83 is four rows off that step, and the fine bands in the blue
+clips repeat every 8 sensor rows. Test 7 of kit 5.2 started on row 79, on the step: it ran without a restart, and the blue cast and those bands were
+gone. Row 87 is on the step too, and the whole window then lies inside the rows that Sony's own modes read.
 
-**Two slips in our picture settings are corrected.** 16 values of the full open gate still held the stock margin of 8 rows above the picture, where
-the new frame has 4. And the settings for RAW output over HDMI, which no tester used, held row counts in places that the camera leaves empty.
+**The bands in that test 7 clip came from the test itself, by all we can read in the firmware.** They repeat every 30 rows of the 4K picture. The
+sensor's autofocus pixels sit in fixed rows, the same ones in every 60 sensor rows. The camera corrects these rows with a map, and its picture settings
+say at which sensor row the picture starts. That test moved the picture by 224 rows and left those settings alone, so the camera corrected the wrong
+rows. The full open gate sets both, and there they fit. So test 7 cannot tell whether the open gate is right, and **the open gate comes first**.
+Since kit 5.3 test 7 moves the picture by 120 rows, four times 30, so that the map fits.
 
-All of this is worked out from the camera's own firmware 4.00 files and checked in emulation. **No camera has run it yet.**
+**Two smaller things.** 16 settings of the open gate hold the stock margin of 8 rows above the picture again, as in the version that recorded,
+although the new frame has 6. And the settings for RAW output over HDMI, which ordinary recording does not use, leave empty what the camera leaves
+empty (since kit 5.3).
+
+All of this is worked out from the camera's own firmware 4.00 files and checked in emulation. **No camera has run kit 5.4 yet.**
 
 **The report.** `dump_info` compares the sensor's registers with the table in the camera's memory, and shows the comparison with Sony's own table
-beside it (kit 5.2; the fault was found by jacky5ting-ops, issue 4). It no longer names a time for a restart when the camera's clock can have gone
-round, which it does after 36 minutes.
+beside it (kit 5.2). It names no time for a restart when the camera's clock can have gone round, which it does after 36 minutes. And it now says
+that it counts the seconds to a restart from the start of the USB session that wrote the steps, not from the last step (kit 5.4). jacky5ting-ops
+found the first and the last of these ([issue 4](https://github.com/ArcaneLantern/a1ii-open-gate-test/issues/4)).
 
 ## Order of work
 
@@ -67,9 +75,10 @@ round, which it does after 36 minutes.
 2. **`open_gate_apply`.** Set STILL, cold boot (battery out for 10 seconds), connect USB and run it. It asks for the firmware version and a
    typed YES, checks the camera first and writes nothing unless that check says `VERDICT READY`. It applies the whole state in one USB
    connection: the sensor window at full height, the 3840 × 2560 output, the encoders, the rear screen and C3. Leave the cable in until the
-   script asks for the closing Movie check (below), and record the test clip there. You should see the whole 3:2 picture filling the rear
-   screen, C3 should cycle the preview, and the clip should be 3840 × 2560 with the colours of your stock clip. Bands show best on a plain,
-   bright surface: a wall or the sky.
+   script asks for the closing Movie check (below), and record the test clip there: **watch the picture for 15 to 20 seconds first, and only then press REC**. The
+   camera's logs do not say when a recording starts, so this tells us whether the picture or the recording brings on a restart. You should see the
+   whole 3:2 picture filling the rear screen, C3 should cycle the preview, and the clip should be 3840 × 2560 with the colours of your stock clip.
+   Bands show best on a plain, bright surface: a wall or the sky.
 3. **`test5_bottom_band`, only if `open_gate_apply` restarted the camera.** It takes a normal-size picture from the bottom of the full-height
    frame. Compare the **bottom edge** with stock: **A)** a normal 16:9 picture framed about 9% **lower**, or **B)** a purple/black band and/or
    a restart.
@@ -93,7 +102,7 @@ Cold boot between two different tests, or put the first one back. Put-backs: `te
 Every apply and every test ends with one more USB session that **only reads**. The script asks you to:
 
 1. unplug the cable and set **MOVIE** at 4K 24p (25p on PAL),
-2. watch the rear screen for 15 seconds and record a clip of 3 to 5 seconds,
+2. watch the rear screen for 15 seconds, and only then record a clip of 3 to 5 seconds,
 3. plug the cable in again, still in MOVIE, without switching the camera off.
 
 It then says whether the steps are still in place or the camera restarted since they were written, and what the sensor's window registers
@@ -133,7 +142,9 @@ not finish, its software stops on purpose and starts again. Testers' A1 IIs have
 
 - The newest folders in `windows/camera_private`, zipped (Android: *Export logs*).
 - The stock clip and the test clip of the same scene from the same tripod position, or one full-size frame from each.
-- What the screen showed in MOVIE (a phone photo helps), and whether and when the camera restarted.
+- What the screen showed in MOVIE (a phone photo helps), and whether and when the camera restarted. If it did: had you pressed REC by then, and is
+  there a cut-off or 0-byte MP4 file on the card? (Only a recording that was running leaves one.)
+- The recording mode, the focus mode and the SteadyShot setting. The camera's logs do not hold them.
 - After `open_gate_apply`: the clip's size (MediaInfo, see below), whether it shows the whole 3:2 frame, what C3 did and
   whether the focus frames sit right.
 
@@ -192,9 +203,9 @@ If macOS refuses to open a .command file, open System Settings > Privacy & Secur
 
 ## Android
 
-`android/A1II-OpenGate.apk` (version 5.3) runs the kit from a phone connected by USB-C. It carries the scripts and libraries of kit 5.3 and
-runs them unchanged. It has *Setup* and *Log* tabs; *Self-test*, *Dry run*, *USB devices* and *Export logs* are under *Tools*. Version 5.0 ran on
-a tester's phone (issue 4). This version has not run on a phone yet.
+`android/A1II-OpenGate.apk` (version 5.4) runs the kit from a phone connected by USB-C. It carries the scripts and libraries of kit 5.4 and
+runs them unchanged. It has *Setup* and *Log* tabs; *Self-test*, *Dry run*, *USB devices* and *Export logs* are under *Tools*. Version 5.0
+and builds with the files of version 5.3 ran on a tester's phone (issue 4). This version has not run on a phone yet.
 
 1. Set **USB Power Supply: Off** on the camera.
 2. Press **Open gate**. Test 5 is under *If the open gate restarts the camera*, Test 7 under *If its picture has bands or a colour cast*; Test 6
@@ -240,7 +251,7 @@ Every stop prints a reason and says whether anything was sent. Please send that 
 - `macos/`: `setup.command` and one `.command` per Windows launcher.
 - `desktop/`: the desktop window.
 - `android/A1II-OpenGate.apk`: the phone app.
-- `PORT_NOTES.md`: how the port was built, the runs so far, the kits up to 5.3, the address map, the pins, and what is not known.
+- `PORT_NOTES.md`: how the port was built, the runs so far, the kits up to 5.4, the address map, the pins, and what is not known.
 
 Built on [Sony-PMCA-RE](https://github.com/ma1co/Sony-PMCA-RE) (vendored under `windows/tools/third_party`, MIT licence).
 
@@ -258,6 +269,6 @@ If you use this work, or anything taken from it (code, designs, patch sites and 
 - keep the licence: a work based on this one stays GPL-3.0-only with the NOTICE terms, so it can't be relicensed (MIT, Apache or closed source);
 - don't use the name Arcane Lantern, or our contributors' names, to promote your work or in its name: "based on Arcane Lantern's work" with the link is the credit to give.
 
-Thank you to patrickronaghi (the tripod comparison and two fault reports), jacky5ting-ops (the runs of kits 5.0 and 5.2, the measured bands and a fault in the report), moonlitkat-beep (test runs on an A1), Maximapple (the start row, the sensor tables), jeromykovatana (the reading of the camera's own stop) and leogenot (macOS layer). Sony-PMCA-RE (MIT, ma1co) is vendored in `windows/tools/third_party`. See NOTICE for every contribution and third-party licence.
+Thank you to patrickronaghi (the tripod comparison and two fault reports), jacky5ting-ops (the runs of kits 5.0, 5.2 and 5.3, the measured bands and two faults in the report), moonlitkat-beep (test runs on an A1), Maximapple (the start row, the sensor tables, telling a restart in the picture from one in a recording), jeromykovatana (the reading of the camera's own stop) and leogenot (macOS layer). Sony-PMCA-RE (MIT, ma1co) is vendored in `windows/tools/third_party`. See NOTICE for every contribution and third-party licence.
 
 Contributors keep the copyright in their own contributions (see NOTICE). Not affiliated with Sony. This kit comes with ABSOLUTELY NO WARRANTY; patching a camera is at your own risk.
