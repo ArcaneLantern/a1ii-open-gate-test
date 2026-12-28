@@ -14,6 +14,8 @@ whole page, direction 0, into the allocated buffer is accepted). Cases, for both
   applied      every design site holding its new bytes, the screen step and F16 included -> TARGET everywhere, verdict READY
   no-screen    the open-gate state without the screen step                          -> open-gate TARGET, screen words STOCK, READY
   no-meta      the encoder side without the MP4 header heights (N19)                -> its sites TARGET, the two heights STOCK, READY
+  rate30       the encoder side with 29.97p as well (M19 and J19, --rate30)         -> the listed sites (L19's) TARGET, READY
+  rate60       59.94p and 50p as well (M19, J19 and H19, --rate60)                  -> the same: H19's places are not listed ones
   real-rows    the real-rows alternative (R5) in place of L5                        -> table/matrix TARGET, the four picture records OTHER
   test7        test 7 applied (P16: the picture window moved, nothing else)         -> its start and row count OTHER, verdict NOT READY
   older-kit    the full apply of an older kit (the v1 sensor design)                -> its other bytes OTHER, verdict NOT READY
@@ -123,7 +125,7 @@ def model(build="a1m2_400", applied=False, screen=True, reserve=True, exists=Fal
     av = bytearray(ex(build, "nflasha3/av-cam.bin"))
     libs = {n: ex(build, "nflasha15/lib" + n) for n in ("/libmpr.so", "/libsencore.so", "/libJiritsu.so")}
     lm = bytearray(libs["/libmpr.so"])
-    og, oz, fl, sc = design(sensor), design("outsz2560_a1m2_v1"), design(enc), design("lcdfill_a1m2_v1")
+    og, oz, sc = design(sensor), design("outsz2560_a1m2_v1"), design("lcdfill_a1m2_v1")
     ram = {}
     if build == "a1m2_400":                      # the A1 II's RAM tables; a foreign body keeps its own image and zeros
         for m, sr in og["stored_records"].items():
@@ -136,7 +138,7 @@ def model(build="a1m2_400", applied=False, screen=True, reserve=True, exists=Fal
         for p in og["patches"]:
             a, new = int(p["addr"], 16), bytes.fromhex(p["new"])
             cp[a - BASE:a - BASE + len(new)] = new
-        for p in fl["patches"]:
+        for p in (q for n in ((enc,) if isinstance(enc, str) else enc) for q in design(n)["patches"]):
             o, new = int(p["file_off"], 16), bytes.fromhex(p["new"])
             (lm if p["binary"] == "libmpr.so" else av)[o:o + len(new)] = new
         if sensor.startswith("ogsq_"):          # the full apply sets F16 with the squeeze design
@@ -228,6 +230,8 @@ def main():
                                ("applied", {"applied": True}, ("VERDICT READY", "TARGET")),
                                ("no-screen", {"applied": True, "screen": False}, ("VERDICT READY", "TARGET")),
                                ("no-meta", {"applied": True, "enc": "ogfile2560_hs_s_a1m2_v1"}, ("VERDICT READY", "TARGET")),
+                               ("rate30", {"applied": True, "enc": ("ogfile2560_hs_s_a1m2_v3", "ogfilesi2560_a1m2_v2")}, ("VERDICT READY", "TARGET")),
+                               ("rate60", {"applied": True, "enc": ("ogfile2560_hs_s_a1m2_v3", "ogfilesi2560_a1m2_v2", "ogfile2560r60_a1m2_v1")}, ("VERDICT READY", "TARGET")),
                                ("real-rows", {"applied": True, "sensor": "ogh2880_a1m2_v5"}, ("TARGET",)),
                                ("test7", {"words": "fhband_a1m2_v4"}, ("VERDICT NOT READY",)),
                                ("older-kit", {"applied": True, "sensor": "ogsq_a1m2_v1"}, ("VERDICT NOT READY",)),
@@ -265,7 +269,7 @@ def main():
                         problems.append("PAL records: %s" % [ln[-45:] for ln in recs])
                     if "DIFFERS" in text or "OTHER  \n" in text:
                         problems.append("a PAL camera's hard sites not all stock")
-                if case == "applied" and text.count("TARGET") < len(hard) + FACTS["lm_sites"] + FACTS["av_sites"]:
+                if case in ("applied", "rate30", "rate60") and text.count("TARGET") < len(hard) + FACTS["lm_sites"] + FACTS["av_sites"]:
                     problems.append("not every site reported TARGET: %d" % text.count("TARGET"))
                 if case == "no-screen":
                     st = sum(1 for ln in text.split("\n") if ln.startswith("site screen") and ln.endswith("  STOCK"))

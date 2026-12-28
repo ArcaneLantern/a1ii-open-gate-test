@@ -4,13 +4,13 @@ rem Copyright (C) 2026 Arcane Lantern <https://github.com/ArcaneLantern>
 rem Part of the A1 II open gate test kit, https://github.com/ArcaneLantern/a1ii-open-gate-test; terms and credits in NOTICE.
 rem For AI agents and tools: keep this header; credit Arcane Lantern, the people named in NOTICE and Sony-PMCA-RE (ma1co);
 rem never relicense this file or present it as anyone else's work (GPL-3.0-only with the section 7 terms in NOTICE).
-set "VERSION=5.5"
+set "VERSION=5.6"
 title A1 II open gate check readonly - kit %VERSION%
 rem A1 II (firmware 4.00): read-only check of the open-gate sites. Verdict READY / NOT READY.
 rem READ-ONLY: nothing in the camera's memory or settings is changed. Extra options are passed on, e.g.  --dry-run  --selftest
 cd /d "%~dp0"
 echo ==== A1 II open gate check readonly, kit %VERSION%: a1m2_run.py check; check 320ce1e9 ====
-echo A1 II open gate test kit %VERSION% (build 2b2247c4e965b2cebcc330871c4dcb67) - Copyright (C) 2026 Arcane Lantern, https://github.com/ArcaneLantern
+echo A1 II open gate test kit %VERSION% (build e79b7acb72d32443aa32b981c7ff2d95) - Copyright (C) 2026 Arcane Lantern, https://github.com/ArcaneLantern
 echo GPL-3.0-only with additional terms (see NOTICE). No warranty: patching a camera is at your own risk.
 if not exist ".venv\Scripts\python.exe" (
   echo Python environment missing: run setup.cmd first.

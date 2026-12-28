@@ -2,12 +2,12 @@
  "format": 1,
  "kit": "A1 II",
  "title": "A1 II open gate",
- "version": "5.5",
+ "version": "5.6",
  "subtitle": "Firmware 4.00 · memory only: a cold boot (battery out for 10 seconds) returns the camera to stock",
  "kit_name": "A1 II open gate test kit",
- "kit_version": "5.5",
- "kit_build": "2b2247c4e965b2cebcc330871c4dcb67",
- "contributors": "Maximapple, leogenot (macOS layer), patrickronaghi and jacky5ting-ops (test runs), jeromykovatana (the camera's own stop); details in NOTICE",
+ "kit_version": "5.6",
+ "kit_build": "e79b7acb72d32443aa32b981c7ff2d95",
+ "contributors": "Maximapple, leogenot (macOS layer), patrickronaghi and jacky5ting-ops (test runs; jacky5ting-ops asked for 59.94p), hehemetaball-stack (asked for 29.97p), jeromykovatana (the camera's own stop); details in NOTICE",
  "apply": "windows/tools/camera_tests/CT6_memory_read_check/a1m2_apply.py",
  "sessions": "windows/camera_private",
  "python": {
@@ -42,6 +42,8 @@
   "--no-si",
   "--no-meta",
   "--real-rows",
+  "--rate30",
+  "--rate60",
   "--hold-view",
   "--movie-check"
  ],
@@ -77,11 +79,27 @@
    "text": "THE OPEN GATE (run this FIRST; power saving, APS-C S35, SteadyShot and De-Squeeze Display OFF, cold boot): the read-only check, then L5, L16, L19, I19, S16, C19, all in ONE USB session. True 3840x2560 XAVC HS / S / S-I 4K at 24p (25p PAL), rear screen 3:2, C3 cycles the de-squeeze preview. Ends with the read-only Movie check."
   },
   {
+   "name": "Open gate apply rate30",
+   "args": [
+    "apply",
+    "--rate30"
+   ],
+   "text": "THE OPEN GATE WITH 29.97p (30p) as well as 24p and 25p (run it after open_gate_apply has worked on your camera): the read-only check, then L5, L16, M19, J19, S16, C19, all in ONE USB session. 30p is in XAVC S 4K and XAVC S-I 4K (a PAL camera has 25p there, and the plain open gate covers that). 29.97p HAS NOT RUN ON A CAMERA YET. Ends with the read-only Movie check."
+  },
+  {
+   "name": "Open gate apply rate60",
+   "args": [
+    "apply",
+    "--rate60"
+   ],
+   "text": "THE OPEN GATE WITH 60p (59.94p; 50p on a PAL camera) and 30p (29.97p) as well as 24p and 25p (run it after open_gate_apply has worked on your camera): the read-only check, then L5, L16, M19, J19, H19, S16, C19, all in ONE USB session. 60p and 50p are in XAVC S 4K and XAVC S-I 4K, and in XAVC HS 4K only with a 4:2:0 10bit record setting; 30p is in XAVC S 4K and XAVC S-I 4K. 60p, 50p AND 30p HAVE NOT RUN ON A CAMERA YET. Ends with the read-only Movie check."
+  },
+  {
    "name": "Open gate putback",
    "args": [
     "putback"
    ],
-   "text": "put the open_gate_apply state back to stock (C20, S17, I20, L20, L17, L6; steps that find stock say NOTHING TO DO)."
+   "text": "put the open_gate_apply state back to stock (C20, S17, H20, J20, M20, L17, L6; steps that find stock say NOTHING TO DO)."
   },
   {
    "name": "Screen putback",
@@ -144,7 +162,7 @@
    "args": [
     "putback-3x3"
    ],
-   "text": "put the open_gate_3x3 state back to stock (C20, S17, I20, L20, L17, M6; steps that find stock say NOTHING TO DO)."
+   "text": "put the open_gate_3x3 state back to stock (C20, S17, J20, M20, L17, M6; steps that find stock say NOTHING TO DO)."
   }
  ]
 }

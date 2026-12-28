@@ -18,7 +18,8 @@ this file.
   - The four stored drive-parameter records are soft sites: the camera computes them at start-up (NTSC or PAL table) and keeps run-time
     bytes in them, so they need not equal the emulated ones; the check prints their bytes and the PC reads the design offsets.
   - The output-size words are soft (zero until a movie mode has run), the screen words soft (the screen step is optional).
-  - The XAVC S-I step (I19) and the C3 routine (C19, in appFw.so) are not listed: their own libraries check and report their sites.
+  - The XAVC S-I step (I19), the further places of the 29.97p and 59.94p steps (M19, J19, H19) and the C3 routine (C19, in appFw.so) are not listed:
+    their own libraries check and report their sites. The sample of four encoder descriptors is taken from those that no step writes.
 Also writes a1m2_expected.json (what the PC checks against) and a1m2_reference.json (what the PC needs to read a dump). Read-only on the inputs.
 """
 import hashlib
@@ -47,6 +48,7 @@ MATRIX, MATRIX_ROWS, MROW, COLMAP, IDS, NMODES = 0x11EE600, 100, 32, 0x11EF2A0, 
 RECS, REC = 0x24DBA14, 0x170
 SIZE_TABLE = 0x1938488
 DESIGNS = ("ogsq_a1m2_v5", "outsz2560_a1m2_v1", "ogfile2560_hs_s_a1m2_v2", "lcdfill_a1m2_v1", "ogh2880_a1m2_v5", "fehold_a1m2_v1")
+STEPS_NOT_LISTED = ("ogfile2560_hs_s_a1m2_v3", "ogfilesi2560_a1m2_v2", "ogfile2560r60_a1m2_v1")      # M19, J19 (I19's places are J19's) and H19
 UNIT, DESC, DSIZE, CLIP, NDESC = 0x3AB234, 0x3AB2D4, 0x90, 0x3A9158, 686    # build_ogfile.OTHER_BUILDS["a1m2_400"] (A1M2_PORT_ENCODER.md)
 PANEL_REAR, PANEL_EVF = 0x1A1C638, 0x1A1C768          # rear panel type byte (3 = 3:2 expected) and the viewfinder's (A1M2_PORT_SCREEN.md)
 # The pages the dump reads beyond the display pages (taken from the screen design's sites and guards below, one page each):
@@ -172,7 +174,8 @@ def main():
     out.append("static const struct mp_site lm_sites[] = {\n" + "\n".join(lmr) + "\n};")
     out.append("static const struct mp_site av_sites[] = {\n" + "\n".join(avr) + "\n};")
     spans = [(int(p["file_off"], 16), len(p["old"]) // 2) for p in fl["patches"] if p["binary"] == "av-cam.bin"]
-    free = lambda k: all(DESC + DSIZE * (k + 4) <= so or so + sn <= DESC + DSIZE * k for so, sn in spans)
+    written = spans + [(int(p["file_off"], 16), len(p["old"]) // 2) for n in STEPS_NOT_LISTED for p in design(n)["patches"] if p["binary"] == "av-cam.bin"]
+    free = lambda k: all(DESC + DSIZE * (k + 4) <= so or so + sn <= DESC + DSIZE * k for so, sn in written)
     d0 = next(k for k in range(NDESC - 4) if free(k))
     guards = (("unit_rows_0_2", UNIT, 0x30), ("clip_rows_2_7", CLIP + 0x20, 0x60), (f"descriptors_{d0}_{d0 + 3}", DESC + DSIZE * d0, 4 * DSIZE))
     rows = []

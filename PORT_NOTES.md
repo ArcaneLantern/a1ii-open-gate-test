@@ -3,9 +3,11 @@
 How the open gate of the A7 IV / A7S III / FX3 kits was built for the A1 II, what was checked and how, and what is not known. Everything here
 is static reading of the 4.00 update or emulation of its own code, except the tester runs described below.
 
-Status 2026-12-27, kit 5.5: **the open gate records.** With kit 5.4 (v5: L5; the sensor's window from row 87) one A1 II made two clean 3840 × 2560 clips on
-26 December 2026, in two separate runs, without a restart (run 9 below; issue 4). Kit 5.5 has the same designs and the same libraries, byte for byte. It
-changes how the scripts decide that the steps are in place, and what they say about power saving. Real rows (R5), test 5 (T5) and test 7 (v4: P16) in
+Status 2026-12-28, kit 5.6: **the open gate records.** With kits 5.4 and 5.5 (v5: L5; the sensor's window from row 87) one A1 II made six clean 3840 × 2560 clips on
+26 and 28 December 2026, one of them 3:02 minutes long, without a restart (runs 9 and 10 below; issue 4). On 28 December an A1 did so with the same sensor values (its kit 0.13). Kit 5.6 has the
+same open gate, byte for byte, and beside it the encoder side for more frame rates: [29.97p](#2997p-kit-56-2026-12-28) (M19 and J19, a second form of the two encoder steps) and
+[59.94p and 50p](#5994p-and-50p-kit-56-2026-12-28) (H19, one more step on top of those). These have **not run on a
+camera**. Real rows (R5), test 5 (T5) and test 7 (v4: P16) in
 their present form have **not run on a camera**. The versions before: kit 5.0's open gate (v2) recorded with a blue cast and fine bands, kit 5.3's (v4: start
 row 79, other margins) restarted the same camera twice, and so did the mode swap (M5). The design files keep the status line of the day they were
 built, "never run on a camera".
@@ -38,7 +40,7 @@ The A1 II's sensor is the A1's (the register matrices of the two bodies are iden
 | autofocus layouts | 0xe18e14 / 0xe190c4 (the 4K modes), 0xe1b914 / 0xe1bbc4 (mode 0x5020), 0x2b0 bytes each |
 | record selector | 0x279f20: 0x820/0x8c0 -> 0xdf6844 / 0xdf73fc; 0x2820/0x28c0 -> 0xe023c4 / 0xe02f7c |
 
-- **What full-frame 4K reads:** modes 0x820, 0x2820, 0x8c0, 0x28c0 (29.97p / 23.98p at 60 Hz, all 25.00p at 50 Hz) use matrix column 2
+- **What full-frame 4K reads:** modes 0x820, 0x2820 (59.94p and 29.97p), 0x8c0, 0x28c0 (23.98p; a PAL camera uses them for 50p and 25p) use matrix column 2
   (sensor mode 0x14, 2 × 2 binning), which no other mode uses: 4320 × 2430 of the 8640 × 5760 sensor, the first scaler 1:1, the second scaler
   makes 3840 × 2160.
 - **A frame is the autofocus rows, then the picture rows.** Autofocus rows = stream-1 fields [9] + [13] + [15]; picture rows = stream-0
@@ -81,7 +83,7 @@ The A1 II's sensor is the A1's (the register matrices of the two bodies are iden
     (offset 0). Test 7 of kit 5.2 moved the picture by 224 rows and wrote nothing, so the camera corrected the wrong rows.
   - *On a camera:* that test's clip has bands every 30 rows of the read-out (26.7 output rows; jacky5ting-ops, issue 4). Blue is lowest on rows 9 to 11 and
     14 to 16 of every 30 in an older A1 II clip whose picture came 20 rows late; the third map marks rows 9, 10, 15 and 16.
-  - *With the map right* (kit 5.4's open gate, run 9) the bands every 30 rows are gone to the eye. About 0.1 of 1023 is left of them, below the grain.
+  - *With the map right* (kit 5.4's open gate, run 9) the bands every 30 rows are gone to the eye. About 0.1 of 1023 is left of them, below the grain; an A1's stock clip has them too.
 - **Who waits:** the picture stage waits for the last row its picture record names, the autofocus stage for the last row of its layout. When a
   stage is still busy after 11 frames the camera core forces an exception ('FW: S-Ele Refresh ng', pc 0x509c76) and the camera restarts.
 
@@ -100,16 +102,16 @@ Counted this way, every result but two comes out right, on both bodies (`a1_rows
 | kit 5.2, open gate, real rows, test 5 (`ogsq`, `ogh2880`, `ogbb_a1m2_v3`) | 3,189 | 3,189 | 2,725 | not run |
 | kit 5.3, open gate (`ogsq_a1m2_v4`) | 3,189 | 3,189 | 2,725 | **restarted, twice: the row count does not explain this one either** |
 | kit 5.3, real rows, test 5 (`ogh2880`, `ogbb_a1m2_v4`) | 3,189 | 3,189 | 2,725 | not run |
-| **kits 5.4 and 5.5, open gate** (`ogsq_a1m2_v5`) | 3,189 | 3,189 | 2,725 | **recorded 3840 × 2560, clean, twice** |
-| kits 5.4 and 5.5, real rows, test 5 (`ogh2880`, `ogbb_a1m2_v5`) | 3,189 | 3,189 | 2,725 | not run |
-| kits 5.3 to 5.5, test 7 (`fhband_a1m2_v4`) | 2,725 | 2,725 | 2,725 | not run |
+| **kits 5.4 to 5.6, open gate** (`ogsq_a1m2_v5`) | 3,189 | 3,189 | 2,725 | **recorded 3840 × 2560, clean: six clips** |
+| kits 5.4 to 5.6, real rows, test 5 (`ogh2880`, `ogbb_a1m2_v5`) | 3,189 | 3,189 | 2,725 | not run |
+| kits 5.3 to 5.6, test 7 (`fhband_a1m2_v4`) | 2,725 | 2,725 | 2,725 | not run |
 
 The builders now refuse a design in which a stage waits for more rows than the sensor sends, whose window
 starts off the step of 8, whose picture lies where its map does not fit, or whose records keep another frame's row count.
 
 - **The version that recorded in blue, the one that restarted, and the one that records clean** (24p and 25p full-frame 4K; the other steps are the same library files in all three):
 
-| | kit 5.0 (v2), recorded, blue | kit 5.3 (v4), restarted | kits 5.4 and 5.5 (v5), clean |
+| | kit 5.0 (v2), recorded, blue | kit 5.3 (v4), restarted | kits 5.4 to 5.6 (v5), clean |
 |---|---|---|---|
 | first row of the window; rows it covers | 83; 83 to 5874 | 79; 79 to 5870 | 87; 87 to 5878 |
 | lead, margin above, margin below, trail (stream-0 [11], [12], [14], [15]) | 2, 6, 6, 0 | 6, 4, 4, 0 | 2, 6, 6, 0 |
@@ -159,18 +161,19 @@ of kit 5.2 started on 79 without a restart (with the stock number of rows).
   0x526284 clears that word each frame for every mode but the RAW ones, 0xbbfac8: 0x2820, 0x2830, 0x2880, 0x28c0, 0x28d0). With **RAW output
   over HDMI** the camera writes two bytes per pixel, and the full height would need 25,021,632 bytes: that does not fit, so keep it off.
 
-## Encoder side (`ogfile2560_hs_s_a1m2_v2`, `_v1`, `ogfilesi2560_a1m2_v1`)
+## Encoder side (`ogfile2560_hs_s_a1m2_v2`, `_v1`, `ogfilesi2560_a1m2_v1`; with 29.97p: `ogfile2560_hs_s_a1m2_v3`, `ogfilesi2560_a1m2_v2`; 59.94p and 50p: `ogfile2560r60_a1m2_v1`)
 
 - Tables: libmpr comb table 0x2d2ca8; av-cam unit-type table 0x3ab234, 686 descriptors at 0x3ab2d4, profiles 0x3c34b4 / 0x3da8b4, clip table
   0x3a9158 (codes 3 / 23); MP4 heights 0x224154 (AVC) / 0x2241a0 (HEVC) (the A7 IV's writer moved by +0x15c4); `m_vpcSt` 0x2e8a50.
 - L19: 29 long-GOP descriptors (12 HEVC, 17 AVC) with their profiles, 4 comb rows, clip row, unit row, + the two MP4 heights (code sites,
   guarded by their neighbouring instructions). N19 = without the heights. I19: 4 S-I descriptors, 12 profiles, comb row 9.
+- M19 and J19 (`--rate30`) are these two with [29.97p](#2997p-kit-56-2026-12-28) as well: 43 long-GOP and 6 S-I descriptors. H19 (`--rate60`) comes on top of them, with 22 descriptors of [59.94p and 50p](#5994p-and-50p-kit-56-2026-12-28).
 - **Unit row 3 := row 2 stays** (as on the A7 IV): the A1 II's 8K class has memory, but its frame-buffer id is 0 and its ES block is the
   alternative of the 4K frame buffer in one 304.7 MB block. So **8K cannot record while applied**.
 - av-cam functions are another compile than the A7 IV's (matcher 0x234acc, memory 0x22c9e8, clip 0x1a4134, start block 0x2307fc); the codec
   firmware is byte-identical to the A7 IV's.
 - Checked: `emu_mp4_meta.py --build a1m2_400` (416 accepted 4K requests: tkhd / stsd / PROF say 3840 × 2560, stock profile ids, square
-  pixels); `run_ogfile_emu_a1m2.py` 28 checks incl. the S-I step on top of L19.
+  pixels); `run_ogfile_emu_a1m2.py` 28 checks incl. the S-I step on top of L19, 22 with `--rate30` and 14 with `--rate60`.
 - **Playback** is expected to work (decode set-up 0x227548 opens the 8K channel 0x47c / 0x47e unless the clip type is 14, as the A7 IV), not
   traced end to end.
 
@@ -199,8 +202,11 @@ of kit 5.2 started on 79 without a restart (with the stock number of rows).
 | F16 / F17 (`fehold_a1m2_v1`: `--hold-view`) | bd38f3d9ef71ff426f2e9c85394613cba7b77cca8f0483b8450a0bb0cc018d90 / 2d3c1ef67737264768947e3791d40106a466f5fd3b898ad8ed1e5c442abe9211 |
 | L16 / L17 (`outsz2560_a1m2_v1`) | 2f09b46b607794fae3479d9bef9f8aad228546012ab145a859025f3a74acbfba / 2f5516ddd577bcc679120a4fef68fe3acc6ff3c292ab28daa238c9c031b56ab4 |
 | L19 / L20 (`ogfile2560_hs_s_a1m2_v2`) | 88c96675d996b9c1c4ef54dcbf94bde59e2fc05a848bf6f5f05630ca33eb4d2e / 93c9a6427b098883c79b9e8b19bf4beb6603f6e56fcb70e603db8d084f9f500b |
+| M19 / M20 (`ogfile2560_hs_s_a1m2_v3`: `--rate30`) | 0507bab01d477cfccbdd211db0aaa1068a4f5d959c2e92f7376d5672880f276e / fabfb6a5166719ca0848c5baa48ebb2994cbd73844ffad4c60ae25f59c96986e |
 | N19 (`ogfile2560_hs_s_a1m2_v1`: `--no-meta`) | 3e6304d5ca9bd42ed6a9e1f14bce71f0dcba0a7d2b03d8db29bd0edfab1669fa |
 | I19 / I20 (`ogfilesi2560_a1m2_v1`) | bf3d88bc8bc621007bd51d13d208b8a9350f64e5b91187d00ea4971101c77018 / 0390c9179ce8daa7c273c91bba187118118a3500eec25eac02d8528f2e213d83 |
+| J19 / J20 (`ogfilesi2560_a1m2_v2`: `--rate30`) | a2910c0c23fc0bd6983d0debf6da5e829396f4aa53185953474919a618269990 / 00f8ad7e781648b7ef3ba9f30f9244a884235b70940e6db5b76c68f331117ad8 |
+| H19 / H20 (`ogfile2560r60_a1m2_v1`: `--rate60`) | 1085e14883106413e86c8e3c230eab302aedd72ae4f4cdae31508b6ad33b9f32 / 057a88e3bead3926709d91843ea57c57897b48036fa55f921105d70e7f95c49c |
 | S16 / S17 (`lcdfill_a1m2_v1`) | a4d4c8011c30f06f433b11e2011c1b40d0430f9e13a383fb6272719991a5587d / 3849213c9560131ec523c26f4d55e1c7ab48d094a6687f4039097eaf5fe7b070 |
 | C19 / C20 (`lcdcycle_a1m2_v1`) | a42eef38bdea70763faeac4c1d9a5c207fe5eacbe87c3719cbdef83644dda0eb / c3167a72f599033619ca3171c8d77822632934833e158c1d1f78d2e1f7a78c38 |
 
@@ -208,13 +214,13 @@ of kit 5.2 started on 79 without a restart (with the stock number of rows).
   (`helper_a1m2/gen_a1m2_write.py`) and constants (`build_a1m2_write.sh`): IMAGER 0x1790350, CTRL_DRVPARAM 0x6cc, REC 0x170, MULTI_REC with
   four stored records in NTSC and PAL variants; av-cam at 0x401000000; the C step with MP_LIB appFw.so. Every library rebuilds byte for byte
   from this repository's own source.
-- **Checks that pass (kit 5.5; designs and libraries are kit 5.4's):** the camera core's own register routines run in Unicorn for each drive mode: with the new designs the four 4K
-  modes send window on, start 87 and 724 × 4 rows (test 7: 287 and 613 × 4), and no other mode changes. `emu_a1m2_write.py` 203 cases (every step: apply, again, put
+- **Checks that pass (kit 5.6; the open gate's designs and libraries are kit 5.4's):** the camera core's own register routines run in Unicorn for each drive mode: with the new designs the four 4K
+  modes send window on, start 87 and 724 × 4 rows (test 7: 287 and 613 × 4), and no other mode changes. `emu_a1m2_write.py` 256 cases (every step: apply, again, put
   back, NTSC and PAL, a mixed-variant camera, lost writes, foreign bytes, null pointers, a missing mode id, guards, the sensor steps against
-  each other's states, the C routine's order and a short mapping; other cameras' kits write nothing on an A1 II). `emu_a1m2.py` 34 cases
-  (stock NTSC/PAL, applied, no screen, no meta, real rows, test 7, three older kits' states, four other bodies, no kernel log named on the command
+  each other's states, the C routine's order and a short mapping; other cameras' kits write nothing on an A1 II). `emu_a1m2.py` 38 cases
+  (stock NTSC/PAL, applied, 30p and 60p, no screen, no meta, real rows, test 7, three older kits' states, four other bodies, no kernel log named on the command
   line, ...) + 4 other cameras' kits. `a1m2_run.py <step> --selftest` for
-  all 25 libraries; `a1m2_apply.py` for every launcher, each also as one simulated session. The resize set-up emulated with the new designs:
+  all 31 libraries; `a1m2_apply.py` for every launcher, each also as one simulated session. The resize set-up emulated with the new designs:
   the view keeps the records' size at every margin, so F16 is not needed (9 of 9).
 - **The restart check** (`restart_log.py`): the kernel log keeps a restart until the battery is taken out, because the power switch only
   suspends the camera. The dump therefore looks at the patch first: if any of it is still on the camera core there was no restart since the write.
@@ -227,7 +233,7 @@ of kit 5.2 started on 79 without a restart (with the stock number of rows).
 - **The dump's register check (corrected in kit 5.2).** The sensor's register copy (100 registers) is compared with every column of the
   register matrix, and the closest column names the sensor setting. Kits 5.0 and 5.1 compared it with the matrix of the 4.00 file. The full
   open gate changes eight cells of column 2, and two of the new values (window on, high bits of the row count) are those of column 1
-  (0x7e0, 0x7e2: a 1.125x crop at 60p and 30p): column 1 came out ahead by 81 to 79, and the line that says what the window registers were last set to was left out (found by
+  (0x7e0, 0x7e2: the 1.125x crop of 4K at 120p): column 1 came out ahead by 81 to 79, and the line that says what the window registers were last set to was left out (found by
   jacky5ting-ops, issue 4). The check now reads the matrix in the camera's memory. It trusts that only if it is the file's everywhere but in
   those eight cells, and otherwise falls back to the file's. Column 2 then has 87 of 100 (the other 13 hold values of the moment). The report
   shows the result against the file's matrix beside it when the two differ. The self-test rebuilds the tester's numbers from a model of the
@@ -283,7 +289,7 @@ is named here.
     0.03 of 1023 in one clip and 0.001 in the other.
   - *Two faint fixed patterns* are left, both below the grain of a single frame (1.8 to 3.5 of 1023): one every 26.7 output rows = 60 sensor rows, the repeat of
     the autofocus rows, about 0.1; and one every 7.1 output rows = 16 sensor rows, 0.34 in one clip and 0.07 in the other. Row 87 is 7 above a multiple
-    of 16, and every one of Sony's own starts (527, 799, 1343) is 15 above one, so the second pattern may be ours. A stock clip will tell.
+    of 16, and every one of Sony's own starts (527, 799, 1343) is 15 above one, so the second pattern may be ours. (It is, and the first one is the camera's own: see the A1's clips below.)
   - *The dump in Movie:* window on from row 87, 2,896 rows; resize view 4320 × 2880 -> 4320 × 2430 -> 3840 × 2560 in drive mode 0x8c0. Of the steps' 30 places on
     the camera core 28 read exactly our value; the report marks the other two as filled in by the camera at run time, which in every saved read-out were
     stored records. The encoder side held all 107. The clip's own data: 9,504 µs of read-out against 8,020 µs in a stock clip, which is 2880 / 2430; the
@@ -292,20 +298,104 @@ is named here.
     power saving, the monitor or the power switch is not known). The camera core was back at stock in every place, with it the output size and
     the screen. The encoder side still held all 107. So a sleep undoes only a part, and the kit asks for power saving to be off.
 
-The A1 (same sensor, its own kit) recorded in 3840 × 2560 without a restart on 27 December, with kit 0.12 and these sensor values, but in its APS-C / Super 35 crop, which
-does not use them. Earlier: test 5 restarted too; the ladder's rung 0 ran and rung 16 restarted, which is the row count above.
+- **Run 10 (kit 5.5, 28 December 2026, jacky5ting-ops, issue 4; from a repackaged Android app for several cameras, with the files of our app 5.5): clean, and with a stock clip to compare.**
+  - *The clips:* five at 23.98p in XAVC S-I 4K (H.264, 4:2:2 10-bit, all-intra), so I19 works on a camera. A wall, stock and open gate (288 pictures each); AF-C, with a PDMOVIE motor on a manual-focus lens
+    (540); SteadyShot on (672); and one take of 3:02 minutes (4,368). Measured on every picture of the four open-gate clips: none repeated, every time step 1001/24000 s, no jump in brightness; in the long take the
+    picture keeps its place to within a row. C3 cycled the preview on the rear screen.
+  - *The wall, stock beside open gate:* the stock picture lies inside the taller one at the same scale, 197 rows from its top. On the same part of the wall the colours agree within 0.8 of 1023. No fixed coloured dot in either
+    clip, and the taller one flickers no more than stock.
+  - *The fixed patterns:* every 26.7 output rows 0.140 of 1023 in both clips, so this one is the camera's own. Every 7.1 output rows (16 sensor rows) 0.145 with the open gate and 0.008 in stock: this one is ours, as the A1's
+    clips had shown, and it is far below the grain. Weaker ones every 13.3, 8.9, 6.7, 5.3 and 4.4 rows are the same in both.
+  - *The closing check* of the second of two applies found all 137 places in place, no restart and the preview at 3:2, before the clips were made. That of the first could not start: something in the app had taken the
+    Python package `pmca` away during the run (`ModuleNotFoundError`). The script said that it was not known whether the steps were still in place, further up, and the app showed exit code 0
+    ([changed since](#the-end-of-an-apply-and-ten-lines-less-kit-56-2026-12-28)).
+  - *Not shown:* autofocus with a native lens, and playback in the camera. They have not judged how well SteadyShot and the tracking work.
+
+**The A1** (same sensor, its own kit). On 28 December it made a clean 3840 × 2560 clip of the whole 3:2 picture with these sensor values (rrm30008, issue 2 of the A1 kit; its kit 0.13, full frame,
+XAVC HS 4K at 23.98p, no restart), with a stock clip of the same scene beside it. That answered what the A1 II's clips of 26 December could not, because they had no stock clip beside them:
+
+- The stock picture lies inside the taller one at the same scale, 197 rows from its top and 203 from its bottom, and the colours agree within 4.3 of 1023.
+- On a plain wall the pattern every 60 sensor rows (26.7 output rows) is in the stock clip too: 0.043 of 1023 against 0.042. **The one every 16 sensor rows (7.1 output rows) is ours:** 0.025 in Y and 0.03 in Cr,
+  against 0.004 and 0.000. It is far below the grain, so the first row stays 87. If it ever matters, the next row to try is 95: 15 above a multiple of 16, and its rows 95 to 5886 lie inside Sony's 82 to 5889.
+- One magenta dot, 3 to 4 pixels, stands in the same place through the whole clip, and the stock clip has nothing there. Most likely it is a faulty pixel of that sensor: the camera corrects those from lists laid out for its
+  16:9 picture. In clip B of run 9 we found none; the many edges of clip A would hide one.
+
+Earlier on the A1: on 27 December, with kit 0.12, 3840 × 2560 without a restart, but in its APS-C / Super 35 crop, which does not use these values. Before that test 5 restarted too; the ladder's rung 0 ran and rung 16
+restarted, which is the row count above.
 
 ## Not known yet
 
-- **Whether the pattern every 16 sensor rows is the camera's own.** It takes a stock clip and an open-gate clip of the same evenly lit wall. If it is ours, the
-  next first row to try is 95: 15 above a multiple of 16, and its rows 95 to 5886 lie inside Sony's 82 to 5889.
-- Autofocus at full height (its layouts stay stock, as on the bodies whose open gate works), SteadyShot, takes of more than 8 seconds, heat.
-- XAVC S 4K, XAVC S-I 4K and 25p with the clean version; that C3 sends 0x2150006; playback of 3840 × 2560 clips.
+- Whether 3840 × 2560 records at 29.97p ([below](#2997p-kit-56-2026-12-28)), and at 59.94p and 50p ([below](#5994p-and-50p-kit-56-2026-12-28)).
+- *Answered by run 10:* this A1 II shows no coloured dots on a wall, stock or open gate. So the one on the A1 is most likely that sensor's own.
+- Autofocus at full height with a native lens (the autofocus layouts stay stock, as on the bodies whose open gate works); how well SteadyShot holds the taller picture; takes of more than three minutes, heat.
+- XAVC S 4K and 25p with the clean version; playback of 3840 × 2560 clips.
 - The picture's proportions against a still photo of the same scene.
 - Why kit 5.3's open gate restarts the camera, that is, which of its changes does it. Not followed up.
 - Why the mode swap restarts the camera. Open differences, from Maximapple's reading in issue 4: the third fields of the 0x28 and 0x3c rows,
   32 fields of mode 0x5020's autofocus layouts, and the 23.976p timing row, which is built by the stock rules (29.97p uses a stock row).
 - The real-rows alternative: 2,880 rows through the stages after the first scaler (the A7 IV ran 2,560 and 3,840 there).
+
+## 29.97p (kit 5.6, 2026-12-28)
+
+hehemetaball-stack asked for it (issue 3 of the A1 kit) and named what was missing: the encoder steps covered 23.98p and 25p only. `apply --rate30`, or `open_gate_apply_rate30`, runs M19
+in L19's place and J19 in I19's. **Neither has run on a camera.**
+
+- **Sensor side: nothing to add.** Drive modes 0x820 and 0x2820 (29.97p) are two of the four that L5 changes, with the same values as 0x8c0 and 0x28c0. The sensor itself runs
+  at twice the file's rate there, 59.94 pictures a second ([why](#5994p-and-50p-kit-56-2026-12-28)). One picture has 5,056 line periods (6,320 at 23.98p, 5,888 on a PAL camera), and the taller one sends 3,189 rows. The data in an A1 II's clip put the
+  read-out of the taller picture at 9.5 ms, and it has 16.7.
+- **Encoder side: two designs that hold the plain ones.** The camera looks up its encoder set-up by format, size and frame rate, and 29.97p has rows of its own.
+  M19 (`ogfile2560_hs_s_a1m2_v3`) is L19's 107 places with the same bytes, and 48 more: 14 long-GOP descriptors (43 instead of 29) and 34 places in their profiles.
+  J19 (`ogfilesi2560_a1m2_v2`) is I19's 17 places, and 8 more: 2 XAVC S-I descriptors (6 instead of 4) and 6 places in their profiles. As in stock at this rate, one encoder core
+  works on a long-GOP stream and both on XAVC S-I. The memory blocks are those of 23.98p, and the bit rates stay the menu's.
+- **In the menu** 29.97p is in XAVC S 4K and XAVC S-I 4K only, and so is 25p on a PAL camera. XAVC HS 4K has 23.98p, 59.94p and 119.88p. The table rows of XAVC HS at 29.97p are changed as well, but no menu asks for them.
+- **On top of the plain open gate** M19 writes only its 48 further places and J19 only its 8. L19 on a camera that holds M19 says NOTHING TO DO. M20 puts back L19, N19 and M19, and J20 puts back I19 and J19, so the put
+  back runs J20 and M20, whatever was applied. L20 and I20 are kept as the plain steps' own put backs; after M19 or J19 they would leave the further places.
+- **Checked** on the A1 II's own code: 22 emulation checks (every changed descriptor is found at 3840 × 2560 and at no other size; other rates, formats and 8K answer as before; the memory of every row fits the 4K class's
+  blocks; the start blocks; the MP4 headers), and 34 more emulated write cases.
+- **Not known:** whether a camera of this pair records 3840 × 2560 at 29.97p. An FX2 (pull request 36 of its kit) and an FX30 (issue 44 of the Patch Kit) do, with the same kind of encoder step.
+
+## 59.94p and 50p (kit 5.6, 2026-12-28)
+
+jacky5ting-ops asked for it (issue 4). `apply --rate60`, or `open_gate_apply_rate60`, runs the steps of `--rate30` and then one more, H19 (`ogfile2560r60_a1m2_v1`). **It has not run on a camera.**
+
+- **Sensor side: nothing to add here either.** For full-frame 4K at 59.94p and 50p the camera's mode chooser (0x50aefc) takes drive mode 0x820, or 0x2820 with RAW output, as it does for 29.97p. L5 changes both. By the timing
+  tables the sensor runs at 59.94 pictures a second in these modes, also when the file has 29.97. One picture has 5,056 line periods (5,888 at 50p), and the taller one sends 3,189 rows.
+- **Encoder side:** 22 descriptors of 59.94p and 50p (14 XAVC S, 6 XAVC HS 4:2:0 10-bit, 2 XAVC S-I) and their profiles, 148 places, all in av-cam.bin, none of them a place of another step. Both encoder cores work on
+  one picture, 1,280 rows each, as Sony's own 3840 × 2160 entries at 119.88p and 100p do it. XAVC S and XAVC HS get Level 6,
+  the lowest whose picture size holds 3840 × 2560; XAVC S-I keeps its level, as at 24p. The bit rates stay the menu's.
+- **Left out:** XAVC HS 4K at 4:2:2 10-bit (#401, 402, 440, 441, 551 and 552). At these rates its encoder keeps one reference picture more and needs a block of 59.0 MB for 2,560 rows; the 4K class has 50.8. The camera finds no entry
+  for 3840 × 2560 there.
+- **Order:** H19 goes on after M19 and J19 and comes off before them (H20, J20, M20). The put back always runs H20; `putback-3x3` does not, because `open_gate_3x3` never has it. `--rate60` is refused together with `--no-si` and `--no-meta`.
+- **Checked** on the A1 II's own code: 14 emulation checks (every changed descriptor is found at 3840 × 2560, the ones left out are not, 736 other requests answer as before; the memory of every row; the start
+  blocks with 1,280 rows for the first core; the MP4 headers), and 19 more emulated write cases.
+- **The load,** for the record: each core gets 295 million pixels a second, against 498 in Sony's own entries for XAVC S and XAVC HS. In XAVC S-I it is 1.11 times Sony's largest S-I entry (4096 x 2160). The sensor side delivers
+  746 million a second, against 1,258 for 8K at 29.97p and 994 for 4K at 119.88p.
+- **Not known:** whether the stages between the sensor and the encoder keep up with the taller picture at this rate, and whether the encoder does in XAVC S-I.
+- **Corrected: the frame rates of the drive modes.** Until now these notes took the clock of the timing tables for 36 MHz, and so gave the drive modes half their real frame rate. It is 72 MHz. A row of the full-frame 4K
+  read-out takes 237.5 of its ticks, which is 3.30 µs. That is what an A1 II's clips say themselves: 8,020 µs for the 2,430 rows of stock, 9,504 µs for the 2,880 of the open gate. Read-out times measured in a
+  [lab](https://www.cined.com/sony-a1-lab-test-rolling-shutter-dynamic-range-and-latitude/) fit it as well. So mode 0x820 runs at 59.94 pictures a second and 0x8c0 at 47.95. Mode 0x7e0, a 1.125x crop, runs at 119.88: it belongs to 4K at 120p, not to 60p and 30p.
+
+## The end of an apply, and ten lines less (kit 5.6, 2026-12-28)
+
+Both come from jacky5ting-ops's report on the A1 II's kit 5.5 (issue 4).
+
+- **The exit code.** 0: every step says DONE or NOTHING TO DO, and the closing check, if there is one, says "in place". 1: the run stopped before that. 3: the steps are applied, but the closing check found something else,
+  could not start or did not finish. (2 is a wrong option.) Until kit 5.5 the runs of the last kind ended with 0. And if the check had not finished, the sentence that said so stood above many other lines. Now it is the last thing that
+  the script prints: APPLIED, BUT NOT CONFIRMED. The window and the phone app show the code.
+- **`!! read failed -21`.** Every write step first reads some of the camera's files for the report, by a fixed list of names. Ten of them, `/proc/driver/pcie/0` to `4`, `pcie_c`, `pcie_i`, `pcie_n`, `pcie_m0` and `pcie_m1`,
+  are folders, and reading a folder as a file ends with -21. It is harmless and has nothing to do with the step: an open gate of six steps showed 60 such lines. The libraries are the same and still try, so
+  `readcheck_result.txt` has the lines. The report leaves out exactly these (`problem_lines()` in `what_it_says.py`). Any other failed read is still shown.
+
+## 8K at 3:2: what stands in the way (2026-12-28, read, nothing built)
+
+jacky5ting-ops asked for it as well (issue 4).
+
+- **Time.** The 8K modes (0x280 at 29.97p, 0x2c0 at 23.98p) read every row. The whole height needs 5,814 rows for the picture and about 467 for autofocus, about 6,281 together. At 23.98p a picture has 6,580 line periods: that
+  would fit. At 29.97p it has 5,264 and at 25p 5,888: with the camera's own timing that does not.
+- **Memory.** The raw buffer of 8K is two units of 42,128,640 bytes, exactly 8640 × 4876 rows. The whole height needs 8640 × 5776, 49,904,640.
+- **Encoder.** 7680 × 5120 has 39.3 million pixels. The HEVC levels up to 6.2 allow 35.7 million, and the camera's 8K entries are made for 4,320 rows. 6480 × 4320 would stay below that, and so would the 3:2 picture squeezed into an
+  ordinary 7680 × 4320 file.
+- **Not beside the 4K open gate:** that one hands the memory class of 8K to the 4K modes. An 8K open gate would need an encoder step of its own.
 
 ## How "in place" is decided (kit 5.5, 2026-12-27)
 
@@ -329,7 +419,8 @@ and a sleep both put the whole camera core back.
   preview is. The routine as shipped was pressed in emulation from every state: it leaves exactly these words and changes no others.
 - **After a sleep** a press of C3 changes nothing on an A1 II (on an A1 it puts the screen back at 3:2, on its own). So after a run that changed more than the screen, the screen's places do not
   count as a sign that the camera core has not started again (`any_left()`), and the report still says that the camera slept.
-- **What it does not look at.** The steps for XAVC S-I (I19) and the C3 preview (C19) change places that neither read-only library reads. The report says so.
+- **What it does not look at.** The steps for XAVC S-I (I19, J19) and the C3 preview (C19) change places that neither read-only library reads. M19, the encoder step with 29.97p, holds L19's
+  107 places with the same values and 48 more: the 107 are compared, the 48 are not. The 148 places of H19, the step for 59.94p and 50p, are not compared either. The report says so.
 - **Checked.** The kit's own check and dump libraries ran on an emulated camera: 28 states of the kit in NTSC and PAL, 72 cases with one single place put
   to stock or to a foreign value, 14 with a page that cannot be read. All 114 are named right. The 26 saved read-outs of testers' cameras that hold values of a
   kit (both bodies) agree in full with the design versions of their time, so the rule raises no false alarm on real read-outs. A camera fills in some
@@ -343,7 +434,7 @@ they are easy to get into: *APS-C S35 Shooting* stands on *Auto* or *On*, and on
 
 | Drive mode | Column | What it reads | Used for |
 |---|---|---|---|
-| 0x8c1, 0x821 | 5 (sensor mode 0x12) | 5760 × 3240, every pixel, from row 1341, left margin 1476 | 4K at 23.976p / 25p, and at 29.97p |
+| 0x8c1, 0x821 | 5 (sensor mode 0x12) | 5760 × 3240, every pixel, from row 1341, left margin 1476 | 4K at 23.976p / 25p, and at 29.97p and 59.94p / 50p |
 | 0xbc1, 0xb21, 0xae1; 0xaa1 | 6; 7 | the same area, 2 × 2 and 3 × 3 binned | HD |
 | 0x5001, 0x5201, 0x5401, 0xc010, 0xc110; 0x5021, 0x5004 | 12; 11 | 5616 × 3744, 6 × 6 and 3 × 3 binned | stills live view |
 
@@ -352,8 +443,8 @@ they are easy to get into: *APS-C S35 Shooting* stands on *Auto* or *On*, and on
   on 27 December: mode 0x8c1, 4336 × 2438 -> 3840 × 2560. The A1 II's clip of 25 December fits it; no dump was made in that state.
 - **How the kit sees it.** The resize set-up's view holds the drive mode. In all 34 saved dumps of both bodies with a mode of the table there, the sensor's registers
   are closest to the column of the same mode, so the two are only used together (`crop()` in `a1m2_run.py`). Named are the movie modes and, more softly, the stills live view.
-- **Corrected.** These notes called column 1 (0x7e0, 0x7e2) "the APS-C modes". It is not: it reads 3840 × 2160 out of 4320 × 2430, a 1.125x crop, at 59.94p and
-  29.97p, and has no 24p entry.
+- **Corrected.** These notes called column 1 (0x7e0, 0x7e2) "the APS-C modes". It is not: it reads 3840 × 2160 out of 4320 × 2430, a 1.125x crop.
+  The camera takes it for 4K at 120p and 100p. (Until kit 5.5 this line said "at 59.94p and 29.97p", from the wrong clock: [corrected](#5994p-and-50p-kit-56-2026-12-28).)
 - **Not built:** an open gate for the crop itself.
 
 ## The crash record in a dump (since kit 5.1, 2026-12-24)
