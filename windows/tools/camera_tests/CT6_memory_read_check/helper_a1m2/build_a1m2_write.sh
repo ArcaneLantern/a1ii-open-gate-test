@@ -11,7 +11,7 @@
 # against, and these constants (modding/A1M2_PORT.md, evidence/a1m2/helper_constants.json):
 #   L5/L6, R5/R6   IMAGER 0x1790350 (the getter 0xa0b200 returns it), drive-parameter pointer at control +0x6cc (the constructor block 0xa0d682
 #            stores it at 0xa0d7b2), stored record 0x170 bytes (0xa0f4ee). The headers set MULTI_REC: four stored records (0x820, 0x2820,
-#            0x8c0, 0x28c0), each in an NTSC and a PAL variant. L = ogsq_a1m2_v5 (the default), R = ogh2880_a1m2_v5 (real rows, alternative),
+#            0x8c0, 0x28c0), each in an NTSC and a PAL variant. L = ogsq_a1m2_v5 (the default), R = ogh2880_a1m2_v6 (real rows, alternative),
 #            T = ogbb_a1m2_v5 (test5: the stock-size stage from the bottom of the frame, active row 444), M = ogm2_a1m2_v2 (test6: the sensor mode
 #            swap, the four 4K modes on the 3x3 full-height live-view mode 0x5020's set-up).
 #   P16/P17   fhband_a1m2_v4 (test7): only four of the picture window's register-matrix cells, the stock row count taken 120 rows of the picture further up.
@@ -35,7 +35,7 @@ drain() { for P in "${PIDS[@]}"; do wait "$P"; done; PIDS=(); }
 build() { "${CC[@]}" "$@" & PIDS+=($!); if [ ${#PIDS[@]} -ge 6 ]; then drain; fi; }
 SENSOR=(-DDESIGN_LABEL=SITES_DESIGN -DIMAGER=0x1790350UL -DCTRL_DRVPARAM=0x6ccU -DREC=0x170U)
 for L in 5 6; do
-  for PAIR in L:ogsq_a1m2_v5 R:ogh2880_a1m2_v5 T:ogbb_a1m2_v5 M:ogm2_a1m2_v2; do
+  for PAIR in L:ogsq_a1m2_v5 R:ogh2880_a1m2_v6 T:ogbb_a1m2_v5 M:ogm2_a1m2_v2; do
     S="${PAIR%%:*}"; D="${PAIR##*:}"
     build -DLEVEL=$L "-DSITES_H=\"expected_sites_$D.h\"" "${SENSOR[@]}" readcheck.c "$SEN" -o "$H/libJit_a1m2_$S$L.so"
   done

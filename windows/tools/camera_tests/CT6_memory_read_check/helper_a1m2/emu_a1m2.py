@@ -232,7 +232,7 @@ def main():
                                ("no-meta", {"applied": True, "enc": "ogfile2560_hs_s_a1m2_v1"}, ("VERDICT READY", "TARGET")),
                                ("rate30", {"applied": True, "enc": ("ogfile2560_hs_s_a1m2_v3", "ogfilesi2560_a1m2_v2")}, ("VERDICT READY", "TARGET")),
                                ("rate60", {"applied": True, "enc": ("ogfile2560_hs_s_a1m2_v3", "ogfilesi2560_a1m2_v2", "ogfile2560r60_a1m2_v1")}, ("VERDICT READY", "TARGET")),
-                               ("real-rows", {"applied": True, "sensor": "ogh2880_a1m2_v5"}, ("TARGET",)),
+                               ("real-rows", {"applied": True, "sensor": "ogh2880_a1m2_v6"}, ("TARGET",)),
                                ("test7", {"words": "fhband_a1m2_v4"}, ("VERDICT NOT READY",)),
                                ("older-kit", {"applied": True, "sensor": "ogsq_a1m2_v1"}, ("VERDICT NOT READY",)),
                                ("last-kit", {"applied": True, "sensor": "ogsq_a1m2_v4"}, ("VERDICT NOT READY",)),

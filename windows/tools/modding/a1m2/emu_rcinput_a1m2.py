@@ -46,6 +46,7 @@ OBJ, OBJ2, CTX, VIEW, OUT, STACK, RET = H, H + 0x1000, H + 0x10000, H + 0x20000,
 DES = ROOT / "modding/designs"
 V = next((v for v in ("v1", "v2", "v3", "v4") if "--" + v in sys.argv), "v5")     # the sensor designs' version: v2 = the picture window's own registers (2026-12-24),
                                                     # v3 = its start on the sensor's 8-row step (12-25), v4 = the margin right in every record field (12-26)
+REAL = "v6" if V == "v5" else V                     # the real rows' newest version is v6 = v5 with the vertical step 27/16 in the stored records (12-31)
 
 
 def design_writes(name):
@@ -128,7 +129,7 @@ def main():
         cases["stock m=%#x" % m] = ((), m)
         cases["ogsq m=%#x" % m] = ((f"ogsq_a1m2_{V}",), m)
         cases["ogsq+outsz m=%#x (the first run's state)" % m] = ((f"ogsq_a1m2_{V}", "outsz2560_a1m2_v1"), m)
-        cases["ogh2880+outsz m=%#x" % m] = ((f"ogh2880_a1m2_{V}", "outsz2560_a1m2_v1"), m)
+        cases["ogh2880+outsz m=%#x" % m] = ((f"ogh2880_a1m2_{REAL}", "outsz2560_a1m2_v1"), m)
         cases["ogsq+outsz+fehold m=%#x" % m] = ((f"ogsq_a1m2_{V}", "outsz2560_a1m2_v1", "fehold_a1m2_v1"), m)
         cases["ogm2+outsz m=%#x" % m] = (("ogm2_a1m2_v1" if V == "v1" else "ogm2_a1m2_v2", "outsz2560_a1m2_v1"), m)      # the mode swap (M5): 2880x1920
     cases["stock+fehold"] = (("fehold_a1m2_v1",), 0)

@@ -46,14 +46,18 @@ crop on (mode 0x8c1). The report said only "not in a 4K movie mode".
 
 Kit 5.6 (2026-12-28): two more encoder steps, M19 and J19 (apply --rate30): L19 and I19 with 29.97p (30p) as well, asked for by hehemetaball-stack
 (issue 3 of the A1 kit's repository). M20 and J20 put back every version of the encoder steps, and the put back now runs them. No other step changed. The
-sensor side needed nothing: L5 already covers the 29.97p mode. Built from the camera's own tables and checked in emulation; 29.97p HAS NOT RUN ON A CAMERA.
+sensor side needed nothing: L5 already covers the 29.97p mode. Built from the camera's own tables and checked in emulation. Two A1s have recorded with it since.
 
 The same kit has one for 59.94p and 50p, H19 (apply --rate60, on top of M19 and J19), asked for by jacky5ting-ops (issue 4 of this repository).
 The sensor side needed nothing here either: the full-frame 4K modes of 59.94p and 50p are 0x820 and 0x2820, the ones of 29.97p. Not covered: XAVC HS 4K at
 4:2:2 10-bit, whose reference pictures would not fit the memory that the camera has for them. H20 puts it back, first of the encoder steps. Checked in
-emulation; 59.94p and 50p HAVE NOT RUN ON A CAMERA.
+emulation. 59.94p has recorded on an A1 II and on an A1 since; nobody has reported 50p.
 
 A write step's result no longer lists the ten folders of /proc/driver/pcie as problem lines (what_it_says.problem_lines; asked about by jacky5ting-ops).
+
+Kit 5.7 (2026-12-31): the real-rows step (R5; R6 puts it back) is corrected (THE REAL ROWS' SHAPE, below). No other step and no other library changed. A report also knows stored records that
+the camera has worked out again, as a PAL camera does on every way between Still and Movie (found by marcusguacamole, issue 5), and says what to do. The apply
+script warns of the frame rates and formats that it does not set up: a recording in one of them froze an A1 (rrm30008, issue 2 of the A1 kit's repository).
 """
 import argparse
 import functools
@@ -108,6 +112,12 @@ LEVELS = {"check": 101, "dump": 102}              # numbers outside the A7 IV ru
 # kit 5.0's again, the stock 8 rows in those 16 places too, though this frame has 6. Only the pair for RAW output over HDMI, which ordinary recording does
 # not use, keeps its 98 places empty, as the camera leaves them. They recorded clean clips on an A1 II on 26 December
 # 2026 (kit 5.4), and on an A1 on 28 December (its kit 0.13).
+#
+# Kit 5.7 (2026-12-31), THE REAL ROWS' SHAPE: R5's design up to kit 0.14 of the A1 (ogh2880_a1m2_v5) left the sampling ratio in the stored records (+4 to +7) at the camera's own value. From it
+# the camera's resize calculation works out which part of the picture goes into the file. With the stock ratio that is the middle 4320x2430 of the 4320x2880, stretched to 2,560
+# rows: the normal 16:9 framing, 1.185 times too tall. v6 has the ratio of the open gate (27/16 for the rows, as in L5): all 2,880 rows, in the right shape. Shown in emulation on
+# the camera's own resize code, which gives the very numbers that cameras gave in three dumps (modding/a1m2/emu_fit_rows_a1.py). v6 HAS NOT RUN ON A CAMERA; v5 ran once, on an A1, for
+# six seconds (hehemetaball-stack, issue 5 of the A1 kit's repository). T5 keeps the stock ratio on purpose: its picture is the normal 16:9 one.
 WRITE_STEPS = {
     # P16/P17 (test7): fhband_a1m2_v4, four register-matrix words and nothing else (the first row's high byte is the same as in stock). As many rows
     # as stock, 120 rows of the picture further up: no stage can run out of rows, and the framing moves by about 5% of the picture height.
@@ -119,11 +129,11 @@ WRITE_STEPS = {
            "apply the sensor-side design ogsq_a1m2_v5 (the 4K mode's 2x2-binned picture window made full height, 4320x2880, in modes 0x820/0x2820/0x8c0/0x28c0: "
            "8 register-matrix cells, 6 table spans, 4 picture records squeezed into the stock 4320x2430 front end, the 4 stored records with 27/32)"),
     "L6": ("libJit_a1m2_L6.so", "283d95b54683c4ddae26b0b55cb8b53efef3dad5d70bca487958e72df537b27d", "put back the sensor-side design ogsq_a1m2_v5"),
-    # R5/R6: the real-rows alternative (ogh2880_a1m2_v5): the same window, the first scaler keeps all 2,880 rows (4320x2880 front end) and the second
+    # R5/R6: the real-rows alternative (ogh2880_a1m2_v6): the same window, the first scaler keeps all 2,880 rows (4320x2880 front end) and the second
     # scaler makes 3840x2560 at 1.125 on both axes. Apply with --real-rows instead of L5; R6 puts it back (L6 refuses R5's records, and the reverse).
-    "R5": ("libJit_a1m2_R5.so", "951fc7d5d77215d658308e9c1815c10b5ff6a7089c4ce509ce37f358157da596",
-           "apply the sensor-side design ogh2880_a1m2_v5 (the same full-height window; the first scaler keeps every row: 4320x2880 front end)"),
-    "R6": ("libJit_a1m2_R6.so", "45fd11852a14ea9b5c61ae4bb5a22ef5c30a9182f72102218e19a9d9de30d268", "put back the sensor-side design ogh2880_a1m2_v5"),
+    "R5": ("libJit_a1m2_R5.so", "2cdb9fd675427a7dc7c84c046d9dd2b5dd8eb3ded98db8b328ad855f000aadc4",
+           "apply the sensor-side design ogh2880_a1m2_v6 (the same full-height window; the first scaler keeps every row: 4320x2880 front end)"),
+    "R6": ("libJit_a1m2_R6.so", "2df789c777cba5956296ab921b79af6a0940f5e7a83a9487eba92af04f9e6bfa", "put back the sensor-side design ogh2880_a1m2_v6"),
     # T5/T6 (test5): ogbb_a1m2_v5 = the full design's sensor side with the stock-size 2,446-row stage taken 444 rows further down, so that its last row
     # is the last one the sensor sends (first scaler 1:1): a normal 16:9 picture framed about 9% lower if the full height arrives, a band at the
     # bottom and a restart if it does not. A diagnostic for the case that the full apply restarts the camera.
@@ -178,21 +188,29 @@ PINS.update({k: v[:2] for k, v in WRITE_STEPS.items()})
 # exception") is the function at 0x509bf0 of this firmware's cpapp-b.bin; the crash records that testers' cameras kept hold the same addresses.
 # What each step writes: its design file (tools/modding/designs), which the last lines compare the camera with, place by place; its name there; and
 # what record_state() calls the stored records that it leaves.
-DESIGNS = {"P16": "fhband_a1m2_v4", "L5": "ogsq_a1m2_v5", "R5": "ogh2880_a1m2_v5", "T5": "ogbb_a1m2_v5", "M5": "ogm2_a1m2_v2", "L16": "outsz2560_a1m2_v1",
+DESIGNS = {"P16": "fhband_a1m2_v4", "L5": "ogsq_a1m2_v5", "R5": "ogh2880_a1m2_v6", "T5": "ogbb_a1m2_v5", "M5": "ogm2_a1m2_v2", "L16": "outsz2560_a1m2_v1",
            "F16": "fehold_a1m2_v1", "L19": "ogfile2560_hs_s_a1m2_v2", "N19": "ogfile2560_hs_s_a1m2_v1", "M19": "ogfile2560_hs_s_a1m2_v3", "S16": "lcdfill_a1m2_v1"}
 STEP_NAMES = {"P16": "picture window of test 7", "L5": "sensor side", "R5": "sensor side, real rows", "T5": "sensor side of test 5", "M5": "mode swap",
               "L16": "output size", "F16": "first-scaler word", "L19": "encoder side", "N19": "encoder side without the header heights", "M19": "encoder side with 29.97p", "S16": "rear screen"}
-STEP_RECORDS = {"L5": "applied", "R5": "applied real rows / test 5", "T5": "applied real rows / test 5", "M5": "mode swap M5"}
+STEP_RECORDS = {"L5": "applied", "R5": "applied", "T5": "applied with the stock ratio", "M5": "mode swap M5"}
 OPEN_GATE_PARTS = {"sensor side": ("L5", "R5", "M5"), "output size": ("L16",), "encoder side": ("L19", "N19", "M19")}
+# What to say when the camera has worked out the stored records of the open gate again by itself. It does so whenever it changes between 50 Hz and 60 Hz, and still images always run at
+# 60 Hz: so a PAL camera does it on every way between Still and Movie, and an NTSC camera never (found by marcusguacamole on a PAL A1 II, 31 December 2026, issue 5).
+WORKED_OUT_AGAIN = (
+    "  The others are the stored records of the four 4K sensor modes. A PAL camera works them out again by itself on every way between Still and Movie, and leaves out the",
+    "  scaling of the open gate: a clip recorded now would hold the normal 16:9 picture, about 1.2 times too tall. Do not record like this.",
+    "  ON A PAL CAMERA APPLY WITH THE SWITCH ON MOVIE: unplug USB, take the battery out for 10 seconds, turn the camera on with the switch on MOVIE (4K at 25p), connect",
+    "  USB when you see the picture, apply again, and leave the switch there until you have your clips.")
 SAYS = what_it_says.camera(
     WRITE_STEPS, designs=lambda step: kit_design(DESIGNS[step]), names=STEP_NAMES, parts=OPEN_GATE_PARTS, records=STEP_RECORDS,
     elsewhere=("I19", "I20", "J19", "J20", "H19", "H20", "C19", "C20"), elsewhere_words="XAVC S-I, 60p / 50p and the C3 preview", others=("R5", "T5", "M5", "P16"),
     switch_clears_log=True, own_stop=(0x509c76, 0x509c69), own_stop_from=0x509f33, frames="fp", stamp="r9",
-    preview=lambda: preview_words(), preview_steps=("S16",), wider={"M19": "L19"}, wider_words="29.97p")
+    preview=lambda: preview_words(), preview_steps=("S16",), wider={"M19": "L19"}, wider_words="29.97p",
+    rebuilt={"L5": STEP_RECORDS["T5"], "R5": STEP_RECORDS["T5"]}, rebuilt_words=WORKED_OUT_AGAIN)
 LEVELS.update({k: {"L": 200, "S": 300, "C": 400, "N": 500, "I": 700, "R": 800, "F": 900, "T": 1100, "M": 1200, "P": 1300, "J": 1400, "H": 1500}[k[0]] + int(k[1:]) for k in WRITE_STEPS})
 # The libraries of the sensor steps, of the 29.97p steps and of the 59.94p one print the build id of their design; a step whose library prints another one
 # does not count as done.
-STEP_BUILD = {"L5": "4f2a874e872e0230c33725646ccca2e6", "R5": "d35c62ffd4a74a53041e0c3fe6791975", "T5": "b87e3fd0b8cc340b64e23ffaffe2ef78",
+STEP_BUILD = {"L5": "4f2a874e872e0230c33725646ccca2e6", "R5": "8e3818c03243d96dd93d1ecf1f106e8a", "T5": "b87e3fd0b8cc340b64e23ffaffe2ef78",
               "M5": "82d7f2b50fdb5c97653e64557eca1ab2", "P16": "6ed9b0a4b6baa71a29127b9647d35336",
               "M19": "fa538a8ca4663c42e34002f6ed2b22fe", "J19": "09a00b9b4df7c7563f497c732f1f5c7b",
               "H19": "86b1229748ecba7f1f8e6b97330a3e39"}
@@ -438,15 +456,17 @@ def check_result(data):
 
 
 def record_state(mode, rec):
-    """What one stored record holds at the design's offsets: stock, applied (L5), applied real rows / test 5 (R5 and T5 write the same) or mode
-    swap (M5), and in which timing variant (NTSC 60 Hz / PAL 50 Hz)."""
+    """What one stored record holds at the designs' offsets: stock, applied (L5 and R5 write the same), mode swap (M5), or applied with the stock ratio, and in which timing
+    variant (NTSC 60 Hz / PAL 50 Hz). With the stock ratio: test 5 (T5) writes it so. After L5 or R5 it says that the camera has worked the record out again since,
+    from its tables: that keeps everything of theirs but the vertical sampling ratio (what_it_says.worked_out_again)."""
     ref = reference()
+    whole = ref["stored_records_design"][mode]
+    pairs = [("applied", whole), ("applied with the stock ratio", ref["stored_records_design_stock_ratio"][mode])]
     m2 = kit_design(MODE_SWAP)
-    pairs = [("applied", ref["stored_records_design"][mode]), ("applied real rows / test 5", ref["stored_records_design_real_rows"][mode])]
     if m2 and mode in m2["stored_records"]:
         pairs.append(("mode swap M5", m2["stored_records"][mode]))            # kit v4
     for label, sr in pairs:
-        offs = [int(x, 16) for x in sr["offsets_that_differ"]]
+        offs = sorted({int(x, 16) for x in (*whole["offsets_that_differ"], *sr["offsets_that_differ"])})            # the ratio too, where only the open gate differs
         got = bytes(rec[k] for k in offs)
         for v in ("ntsc", "pal"):
             for what, key in (("stock", "stock"), (label, "design")):
