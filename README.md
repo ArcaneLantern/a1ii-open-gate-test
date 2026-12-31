@@ -1,10 +1,11 @@
 # A1 II open gate: test kit 5.6 (firmware 4.00)
 
-**It records.** An A1 II (ILCE-1M2) has made six clean **3840 × 2560 clips of the whole 3:2 sensor**, without a restart and without the blue cast and the bands of the first kits:
-two with kit 5.4 on 26 December 2026, and four with kit 5.5 on 28 December, the longest of them three minutes long (jacky5ting-ops,
-[issue 4](https://github.com/ArcaneLantern/a1ii-open-gate-test/issues/4)). An A1, which has the same sensor, records with the same values
-([its kit](https://github.com/ArcaneLantern/a1-open-gate-test/issues/2)). Kit 5.6 has the same open gate, byte for byte, and new options beside it: **[30p, 60p and 50p](#30p-60p-and-50p)**. It is still a test kit: one A1 II has
-recorded with it so far, and [some things nobody has tried yet](#what-to-test-next).
+**It records, at 24p and at 60p.** An A1 II (ILCE-1M2) has made nine clean **3840 × 2560 clips of the whole 3:2 sensor**, without the restarts, the blue cast and the bands of the first kits
+(jacky5ting-ops): six at 24p on 26 and 28 December 2026, the longest of them three minutes long, and three at 60p with kit 5.6. Two A1s, which have the same sensor, record with the same values,
+at 30p as well ([their kit](https://github.com/ArcaneLantern/a1-open-gate-test)).
+
+60p, 50p and 30p are **[options of their own](#30p-60p-and-50p)**. It is still a test kit: one A1 II has recorded with it so far, at 60p and 50p **[one setting can freeze the camera](#30p-60p-and-50p)**, and there are
+[things nobody has tried yet](#what-to-test-next).
 
 What it does: a 3840 × 2560 recording of the whole 3:2 sensor at 24p (23.98p) in XAVC HS 4K, XAVC S 4K and XAVC S-I 4K (on a PAL camera at 25p in XAVC S 4K and
 XAVC S-I 4K), MP4 headers that say 3840 × 2560, the whole picture at 3:2 on the rear screen, and the C3 button cycling an anamorphic preview
@@ -17,7 +18,8 @@ shows **kit 5.6** in its window title and first line.
 
 ## 30p, 60p and 50p
 
-**Two launchers beside the plain open gate. Neither has run on a camera yet.** hehemetaball-stack asked for 30p ([issue 3](https://github.com/ArcaneLantern/a1-open-gate-test/issues/3) of the A1 kit), jacky5ting-ops for 60p ([issue 4](https://github.com/ArcaneLantern/a1ii-open-gate-test/issues/4)).
+**Two launchers beside the plain open gate.** 60p has recorded on an A1 II and an A1 ([what has run](#how-it-got-here)), and 30p on two A1s. Nobody has reported 50p yet.
+hehemetaball-stack asked for 30p ([issue 3](https://github.com/ArcaneLantern/a1-open-gate-test/issues/3) of the A1 kit), jacky5ting-ops for 60p.
 
 | Launcher | What it adds to 24p and 25p | Where the camera has it |
 |---|---|---|
@@ -28,15 +30,17 @@ shows **kit 5.6** in its window title and first line.
 2. Then run one of the two. If the plain open gate is still in place, it only adds what is missing.
 3. Set the format and the frame rate, watch the picture for 15 to 20 seconds, and only then record.
 
-**At 60p and 50p, don't use XAVC HS 4K with a 4:2:2 10bit setting.** For the taller picture its encoder would need more memory than the camera sets aside. The kit leaves that
-setting alone, so it does not record correctly while an open gate is applied.
+**At 60p and 50p, don't use XAVC HS 4K with a 4:2:2 10bit setting: it can freeze the camera.** On an A1 the recording stayed at 0:00, and neither the menu nor USB answered any more.
+**If that happens, take the battery out for 10 seconds.** For the taller picture this encoder would need more memory than the camera sets aside, so the kit leaves the setting alone.
+For 4:2:2 10bit, use XAVC S 4K or XAVC S-I 4K.
 
 Only the encoder side is different. For 60p the camera reads the sensor just as it does for 30p. The sensor step already covers that, and the taller read-out has enough time even at 60p. The
 camera's encoder tables have entries of their own for each frame rate, and these options change those too: 56 more places for 30p, and another 148 for 60p and 50p. Each one is read back
 from the camera when it is written. The closing check does not look at them, and says so. `open_gate_putback` puts back whichever you applied.
 
-Whether the rest of the camera keeps up with 60 taller pictures a second is what a first run has to show. So please play the clip back on a computer, and look for repeated
-pictures and for a clip that is shorter or longer than the time you recorded.
+The rest of the camera keeps up with 60 taller pictures a second: in the four 60p clips we measured (three from an A1 II, one from an A1), every picture is a new one. None of them is
+longer than 22 seconds. So please play a longer clip back on a computer, and look for repeated pictures and for a clip that is shorter or longer than the time you recorded. Use a shutter
+speed of 1/125 s or faster for that: at 1/48 s, the A1 II's 60p clips showed every picture twice.
 
 ## Keep the camera awake
 
@@ -90,7 +94,7 @@ on, and with that the camera records the taller picture.
 | 26 November | kit 2, test 0: the autofocus rows only | no restart; stripes and a colour cast; on a tripod, framed as stock |
 | 28 November | kit 3, test 5: a normal-size picture from the bottom of the frame | restarted, four times out of four |
 | 29 November | kit 4, test 6 and `open_gate_3x3` (the sensor mode swap), at 24p and 30p | the camera restarted within seconds of MOVIE (five restarts in the logs). **Three table values in that kit were wrong**, so it too waited for rows that never come |
-| 25 December | kit 5.0, test 7 ([issue 4](https://github.com/ArcaneLantern/a1ii-open-gate-test/issues/4)) | recorded, no restart; a strong blue cast and fine bands; the framing seemed to move |
+| 25 December | kit 5.0, test 7 (jacky5ting-ops) | recorded, no restart; a strong blue cast and fine bands; the framing seemed to move |
 | 25 December | kit 5.0, `open_gate_apply` | **recorded 3840 × 2560, no restart**; strong blue bands through the whole clip |
 | 25 December | the same with APS-C/Super 35 on | recorded 3840 × 2560 without the bands, stretched vertically (the crop is not set up) |
 | 25 December | kit 5.0, test 6 (the mode swap with the right table values) | every value written and read back; the camera restarted on switching to MOVIE |
@@ -98,6 +102,7 @@ on, and with that the camera records the taller picture.
 | 26 December | kit 5.3, `open_gate_apply`, twice | every value written and read back; the live picture broke up and **the camera restarted**, both times |
 | 26 December | **kit 5.4, `open_gate_apply`**, twice | **two clean 3840 × 2560 clips** (XAVC HS 4K, 23.98p, 10-bit 4:2:2, 7.5 seconds each), **no restart**, no blue cast, no bands to see |
 | 28 December | **kit 5.5, `open_gate_apply`**, twice | **four clean 3840 × 2560 clips** (XAVC S-I 4K, 23.98p, 10-bit 4:2:2; one with AF-C, one with SteadyShot on, one of 3:02 minutes), **no restart**. The closing check of the second run found every place still in its place; that of the first run could not start |
+| 28 December | **kit 5.6, `open_gate_apply_rate60`** | **three clean 3840 × 2560 clips at 60p** (59.94p, 10-bit 4:2:2; one in XAVC S 4K, two in XAVC S-I 4K, 18 seconds each), no picture repeated. The closing check of an earlier run that day: **no restart** |
 
 **Kit 5.4 went back to the open gate that had recorded, with one change.** Kit 5.0's open gate recorded on jacky5ting-ops's A1 II. Kit 5.3's broke up
 the live picture and restarted the same camera, twice. Between the two we had changed the first row of the sensor's window, the margins around the
@@ -124,23 +129,24 @@ empty (since kit 5.3).
 **The report.** `dump_info` compares the sensor's registers with the table in the camera's memory, and shows the comparison with Sony's own table
 beside it (kit 5.2). It names no time for a restart when the camera's clock can have gone round, which it does after 36 minutes. And it now says
 that it counts the seconds to a restart from the start of the USB session that wrote the steps, not from the last step (kit 5.4). jacky5ting-ops
-found the first and the last of these ([issue 4](https://github.com/ArcaneLantern/a1ii-open-gate-test/issues/4)).
+found the first and the last of these.
 
 ## What to test next
 
-One A1 II has recorded with it, at 24p in XAVC HS 4K and XAVC S-I 4K, for up to three minutes, with SteadyShot on, and with AF-C driving a motor on a manual lens. C3 cycles the preview.
-What would help most now, in this order:
+One A1 II has recorded with it: at 24p in XAVC HS 4K and XAVC S-I 4K, for up to three minutes, with SteadyShot on, and with AF-C driving a motor on a manual lens; and at 60p in XAVC S 4K and
+XAVC S-I 4K. C3 cycles the preview. What would help most now, in this order:
 
 1. **Autofocus with a native lens:** a clip with AF-C on something that moves.
-2. **[30p or 60p](#30p-60p-and-50p)** (50p on a PAL camera), once 24p has worked on your camera.
-3. **25p on a PAL camera,** and XAVC S 4K at any frame rate.
-4. **SteadyShot, hand-held:** does it hold the picture as well as without the open gate?
-5. **Playback of ONE clip on the camera.**
-6. A take of ten minutes or more.
+2. **Bright dots:** a few seconds with the lens cap on at ISO 4000, stock and open gate. An A1 shows [hundreds of dots](https://github.com/ArcaneLantern/a1-open-gate-test#bright-dots-in-dark-pictures) there. An A1 II may do the same, but nobody has looked yet.
+3. **[30p](#30p-60p-and-50p),** and 60p in XAVC HS 4K with a 4:2:0 10bit setting. Both record on an A1.
+4. **25p and 50p on a PAL camera.**
+5. **SteadyShot, hand-held:** does it hold the picture as well as without the open gate?
+6. **Playback of ONE clip on the camera.**
+7. A take of ten minutes or more.
 
 **The faint patterns are explained.** Far below the noise of a single picture, the clips hold a few fixed patterns of rows. Two clips of the same wall, one stock and one open gate, show where they come from.
 The one that repeats every 27 rows of the picture is as strong in the stock clip: it is the camera's own. The one that repeats every 7 rows comes from our read-out. It is 0.15 of 1023, too little
-to see. Neither of the two clips has a fixed coloured dot, as an A1's first clip has.
+to see. Neither of the two clips has a fixed coloured dot.
 
 ## Order of work
 
@@ -292,7 +298,7 @@ If macOS refuses to open a .command file, open System Settings > Privacy & Secur
 
 `android/A1II-OpenGate.apk` (version 5.6) runs the kit from a phone connected by USB-C. It carries the scripts and libraries of kit 5.6 and
 runs them unchanged. It has *Setup* and *Log* tabs; *Self-test*, *Dry run*, *USB devices* and *Export logs* are under *Tools*. For the clean
-recordings of 26 and 28 December the kit was applied from Android (issue 4). Version 5.6 has not run on a phone yet.
+recordings of 26 and 28 December the kit was applied from Android, and kit 5.6's 60p option has run from Android as well.
 
 1. Set **USB Power Supply: Off** on the camera, and its [power saving off](#keep-the-camera-awake).
 2. Press **Open gate**. For 30p, 60p or 50p, choose that under *Frame rates* first. Test 5 is under *If the open gate restarts the camera*, Test 7 under *If its picture has bands or a colour cast*; Test 6
@@ -314,7 +320,7 @@ recordings of 26 and 28 December the kit was applied from Android (issue 4). Ver
 
 - Use only **24p (23.98p) in XAVC HS 4K, XAVC S 4K or XAVC S-I 4K, or on a PAL camera 25p in XAVC S 4K or XAVC S-I 4K.**
 - **30p only after [`open_gate_apply_rate30`](#30p-60p-and-50p)** or `open_gate_apply_rate60`, in XAVC S 4K or XAVC S-I 4K.
-- **60p and 50p only after [`open_gate_apply_rate60`](#30p-60p-and-50p),** and not in XAVC HS 4K with a 4:2:2 10bit setting.
+- **60p and 50p only after [`open_gate_apply_rate60`](#30p-60p-and-50p),** and not in XAVC HS 4K with a 4:2:2 10bit setting: that [can freeze the camera](#30p-60p-and-50p).
 - Without its option a frame rate shows the picture, but its encoder is not set up: it does not record correctly.
 - 120p, S&Q, HD, the Super 35 crop and Proxy Recording are not set up. With **APS-C/Super 35 on, a clip comes out 3840 × 2560 but stretched
   vertically**: keep it off. On *Auto*, an APS-C lens switches it on by itself.

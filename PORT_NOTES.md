@@ -3,11 +3,11 @@
 How the open gate of the A7 IV / A7S III / FX3 kits was built for the A1 II, what was checked and how, and what is not known. Everything here
 is static reading of the 4.00 update or emulation of its own code, except the tester runs described below.
 
-Status 2026-12-28, kit 5.6: **the open gate records.** With kits 5.4 and 5.5 (v5: L5; the sensor's window from row 87) one A1 II made six clean 3840 × 2560 clips on
-26 and 28 December 2026, one of them 3:02 minutes long, without a restart (runs 9 and 10 below; issue 4). On 28 December an A1 did so with the same sensor values (its kit 0.13). Kit 5.6 has the
+Status 2026-12-31, kit 5.6: **the open gate records.** With kits 5.4 and 5.5 (v5: L5; the sensor's window from row 87) one A1 II made six clean 3840 × 2560 clips on
+26 and 28 December 2026, one of them 3:02 minutes long, without a restart (runs 9 and 10 below; issue 4, which GitHub no longer shows). On 28 December an A1 did so with the same sensor values (its kit 0.13). Kit 5.6 has the
 same open gate, byte for byte, and beside it the encoder side for more frame rates: [29.97p](#2997p-kit-56-2026-12-28) (M19 and J19, a second form of the two encoder steps) and
-[59.94p and 50p](#5994p-and-50p-kit-56-2026-12-28) (H19, one more step on top of those). These have **not run on a
-camera**. Real rows (R5), test 5 (T5) and test 7 (v4: P16) in
+[59.94p and 50p](#5994p-and-50p-kit-56-2026-12-28) (H19, one more step on top of those). 59.94p records on
+this A1 II (run 11) and on an A1, 29.97p on two A1s; nobody has reported 50p. Real rows (R5) ran once, on an A1. Test 5 (T5) and test 7 (v4: P16) in
 their present form have **not run on a camera**. The versions before: kit 5.0's open gate (v2) recorded with a blue cast and fine bands, kit 5.3's (v4: start
 row 79, other margins) restarted the same camera twice, and so did the mode swap (M5). The design files keep the status line of the day they were
 built, "never run on a camera".
@@ -311,6 +311,11 @@ is named here.
     ([changed since](#the-end-of-an-apply-and-ten-lines-less-kit-56-2026-12-28)).
   - *Not shown:* autofocus with a native lens, and playback in the camera. They have not judged how well SteadyShot and the tracking work.
 
+- **Run 11 (kit 5.6, 28 December 2026, jacky5ting-ops, issue 4): 59.94p, clean.** Three clips in H.264, 4:2:2 10-bit: one in XAVC S 4K (207 Mbit/s, 1,110 pictures) and two in XAVC S-I 4K (567 and 569 Mbit/s,
+  1,080 and 1,110). Measured on every picture: 3840 × 2560, every time step 1001/60000 s, none repeated. In an earlier session of that day, from Android, M19, J19 and H19 said DONE, and the closing check found no
+  restart. With a shutter speed of 1/48 s every picture came twice, with 1/125 s and 1/250 s none did. That is most likely the camera's own way, because 1/48 s is longer than one picture lasts; no stock clip was compared.
+  - *Not shown:* XAVC HS 4K at 59.94p (it records on an A1), sound, a long take, 50p.
+
 **The A1** (same sensor, its own kit). On 28 December it made a clean 3840 × 2560 clip of the whole 3:2 picture with these sensor values (rrm30008, issue 2 of the A1 kit; its kit 0.13, full frame,
 XAVC HS 4K at 23.98p, no restart), with a stock clip of the same scene beside it. That answered what the A1 II's clips of 26 December could not, because they had no stock clip beside them:
 
@@ -325,10 +330,11 @@ restarted, which is the row count above.
 
 ## Not known yet
 
-- Whether 3840 × 2560 records at 29.97p ([below](#2997p-kit-56-2026-12-28)), and at 59.94p and 50p ([below](#5994p-and-50p-kit-56-2026-12-28)).
-- *Answered by run 10:* this A1 II shows no coloured dots on a wall, stock or open gate. So the one on the A1 is most likely that sensor's own.
+- Whether an A1 II records 3840 × 2560 at 29.97p, as A1s do ([below](#2997p-kit-56-2026-12-28)), and whether any camera does at 50p ([below](#5994p-and-50p-kit-56-2026-12-28)). *59.94p is answered by run 11.*
+- Bright dots in dark pictures. With the open gate an A1 shows hundreds, because it still takes the list of faulty pixels made for the 16:9 picture (issue 4 of the A1 kit). It may well be the same here.
+  On a bright wall this A1 II shows none, stock or open gate (run 10); a clip with the lens cap on would tell.
 - Autofocus at full height with a native lens (the autofocus layouts stay stock, as on the bodies whose open gate works); how well SteadyShot holds the taller picture; takes of more than three minutes, heat.
-- XAVC S 4K and 25p with the clean version; playback of 3840 × 2560 clips.
+- 25p with the clean version, and XAVC S 4K at 23.98p; playback of 3840 × 2560 clips.
 - The picture's proportions against a still photo of the same scene.
 - Why kit 5.3's open gate restarts the camera, that is, which of its changes does it. Not followed up.
 - Why the mode swap restarts the camera. Open differences, from Maximapple's reading in issue 4: the third fields of the 0x28 and 0x3c rows,
@@ -338,7 +344,7 @@ restarted, which is the row count above.
 ## 29.97p (kit 5.6, 2026-12-28)
 
 hehemetaball-stack asked for it (issue 3 of the A1 kit) and named what was missing: the encoder steps covered 23.98p and 25p only. `apply --rate30`, or `open_gate_apply_rate30`, runs M19
-in L19's place and J19 in I19's. **Neither has run on a camera.**
+in L19's place and J19 in I19's. **Both record on two A1s;** from an A1 II nobody has reported 29.97p.
 
 - **Sensor side: nothing to add.** Drive modes 0x820 and 0x2820 (29.97p) are two of the four that L5 changes, with the same values as 0x8c0 and 0x28c0. The sensor itself runs
   at twice the file's rate there, 59.94 pictures a second ([why](#5994p-and-50p-kit-56-2026-12-28)). One picture has 5,056 line periods (6,320 at 23.98p, 5,888 on a PAL camera), and the taller one sends 3,189 rows. The data in an A1 II's clip put the
@@ -352,11 +358,11 @@ in L19's place and J19 in I19's. **Neither has run on a camera.**
   back runs J20 and M20, whatever was applied. L20 and I20 are kept as the plain steps' own put backs; after M19 or J19 they would leave the further places.
 - **Checked** on the A1 II's own code: 22 emulation checks (every changed descriptor is found at 3840 × 2560 and at no other size; other rates, formats and 8K answer as before; the memory of every row fits the 4K class's
   blocks; the start blocks; the MP4 headers), and 34 more emulated write cases.
-- **Not known:** whether a camera of this pair records 3840 × 2560 at 29.97p. An FX2 (pull request 36 of its kit) and an FX30 (issue 44 of the Patch Kit) do, with the same kind of encoder step.
+- **On a camera:** two A1s record 3840 × 2560 at 29.97p, in XAVC S 4K and XAVC S-I 4K (issues 2 and 3 of the A1 kit). An FX2 (pull request 36 of its kit) and an FX30 (issue 44 of the Patch Kit) had done so before, with the same kind of encoder step.
 
 ## 59.94p and 50p (kit 5.6, 2026-12-28)
 
-jacky5ting-ops asked for it (issue 4). `apply --rate60`, or `open_gate_apply_rate60`, runs the steps of `--rate30` and then one more, H19 (`ogfile2560r60_a1m2_v1`). **It has not run on a camera.**
+jacky5ting-ops asked for it (issue 4). `apply --rate60`, or `open_gate_apply_rate60`, runs the steps of `--rate30` and then one more, H19 (`ogfile2560r60_a1m2_v1`). **It records on an A1 II** (run 11) **and on an A1.**
 
 - **Sensor side: nothing to add here either.** For full-frame 4K at 59.94p and 50p the camera's mode chooser (0x50aefc) takes drive mode 0x820, or 0x2820 with RAW output, as it does for 29.97p. L5 changes both. By the timing
   tables the sensor runs at 59.94 pictures a second in these modes, also when the file has 29.97. One picture has 5,056 line periods (5,888 at 50p), and the taller one sends 3,189 rows.
@@ -364,13 +370,14 @@ jacky5ting-ops asked for it (issue 4). `apply --rate60`, or `open_gate_apply_rat
   one picture, 1,280 rows each, as Sony's own 3840 × 2160 entries at 119.88p and 100p do it. XAVC S and XAVC HS get Level 6,
   the lowest whose picture size holds 3840 × 2560; XAVC S-I keeps its level, as at 24p. The bit rates stay the menu's.
 - **Left out:** XAVC HS 4K at 4:2:2 10-bit (#401, 402, 440, 441, 551 and 552). At these rates its encoder keeps one reference picture more and needs a block of 59.0 MB for 2,560 rows; the 4K class has 50.8. The camera finds no entry
-  for 3840 × 2560 there.
+  for 3840 × 2560 there. An A1 that tried to record in it froze: the recording stayed at 0:00, and the menu and USB did not answer until the battery was out for 10 seconds (issue 2 of the A1 kit).
 - **Order:** H19 goes on after M19 and J19 and comes off before them (H20, J20, M20). The put back always runs H20; `putback-3x3` does not, because `open_gate_3x3` never has it. `--rate60` is refused together with `--no-si` and `--no-meta`.
 - **Checked** on the A1 II's own code: 14 emulation checks (every changed descriptor is found at 3840 × 2560, the ones left out are not, 736 other requests answer as before; the memory of every row; the start
   blocks with 1,280 rows for the first core; the MP4 headers), and 19 more emulated write cases.
 - **The load,** for the record: each core gets 295 million pixels a second, against 498 in Sony's own entries for XAVC S and XAVC HS. In XAVC S-I it is 1.11 times Sony's largest S-I entry (4096 x 2160). The sensor side delivers
   746 million a second, against 1,258 for 8K at 29.97p and 994 for 4K at 119.88p.
-- **Not known:** whether the stages between the sensor and the encoder keep up with the taller picture at this rate, and whether the encoder does in XAVC S-I.
+- **On a camera:** the stages between the sensor and the encoder keep up. No picture is repeated in the three clips of run 11 in XAVC S 4K and XAVC S-I 4K (3,300 pictures) and in an A1's clip in XAVC HS 4K (1,290).
+  Not known: longer takes, and 50p.
 - **Corrected: the frame rates of the drive modes.** Until now these notes took the clock of the timing tables for 36 MHz, and so gave the drive modes half their real frame rate. It is 72 MHz. A row of the full-frame 4K
   read-out takes 237.5 of its ticks, which is 3.30 µs. That is what an A1 II's clips say themselves: 8,020 µs for the 2,430 rows of stock, 9,504 µs for the 2,880 of the open gate. Read-out times measured in a
   [lab](https://www.cined.com/sony-a1-lab-test-rolling-shutter-dynamic-range-and-latitude/) fit it as well. So mode 0x820 runs at 59.94 pictures a second and 0x8c0 at 47.95. Mode 0x7e0, a 1.125x crop, runs at 119.88: it belongs to 4K at 120p, not to 60p and 30p.
