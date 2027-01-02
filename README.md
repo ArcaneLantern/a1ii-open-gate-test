@@ -1,4 +1,4 @@
-# A1 II open gate: test kit 5.7 (firmware 4.00)
+# A1 II open gate: test kit 5.8 (firmware 4.00)
 
 **It records, at 24p and at 60p.** An A1 II (ILCE-1M2) has made nine clean **3840 × 2560 clips of the whole 3:2 sensor**, without the restarts, the blue cast and the bands of the first kits
 (jacky5ting-ops): six at 24p on 26 and 28 December 2026, the longest of them three minutes long, and three at 60p with kit 5.6. A second one records at 24p too, with a native lens, its autofocus and SteadyShot
@@ -14,7 +14,7 @@ XAVC S-I 4K), MP4 headers that say 3840 × 2560, the whole picture at 3:2 on the
 Everything is written to the camera's memory only. A cold boot (battery out for 10 seconds) returns the camera to stock.
 
 **Right now:** switch the camera's [power saving off](#keep-the-camera-awake), run `open_gate_apply` ([on a PAL camera](#on-a-pal-camera) with the switch on MOVIE), record, and tell us how it went. Every launcher
-shows **kit 5.7** in its window title and first line.
+shows **kit 5.8** in its window title and first line.
 
 ## On a PAL camera
 
@@ -81,7 +81,18 @@ then sends. So before you apply, set in the camera's menu, under **MENU → Setu
 
 If the camera went to sleep all the same, or was switched off: unplug USB, take the battery out for 10 seconds, switch on, and apply again.
 
-## What kit 5.7 changes
+## What kit 5.8 changes
+
+The open gate itself does not change: `open_gate_apply`, its options for 30p and 60p, and `--real-rows` send the same values and the same program files as in kit 5.7, so what has run with that one holds for this one too.
+
+- **Test 5 is corrected.** Until kit 5.7 it had a fault of ours that restarts any camera, so it could not have told us anything. The camera makes each picture in two halves, left and right.
+  One number names the first column that the right half hands over, and our builder had taken it for a row. In test 5, which takes its picture from further down, the right half then handed over only 832 of its 1,280 columns.
+  Such a picture is never finished, and after 11 of them the camera restarts by itself. We found it in the A1 II's own code and tables, read and run on a PC. The corrected test has not run on a camera yet.
+- **That is also the most likely reason for the two restarts of kit 5.3** ([below](#how-it-got-here)): there, 16 columns were missing. Every open gate since kit 5.4 has the camera's own number, and our builder now checks
+  it in every version.
+- **`--real-rows` has recorded in the right shape, on an A1** (hehemetaball-stack, [issue 5](https://github.com/ArcaneLantern/a1-open-gate-test/issues/5) of its kit), and it shows no more detail than the plain open gate. So the plain one stays the one to use. On an A1 II it has not run yet.
+
+## What kit 5.7 changed
 
 The open gate itself does not change: `open_gate_apply` and its options for 30p and 60p send the same values and the same program files as in kit 5.6, so what has run with that one holds for this one too.
 
@@ -89,7 +100,7 @@ The open gate itself does not change: `open_gate_apply` and its options for 30p 
   images. marcusguacamole found this ([issue 5](https://github.com/ArcaneLantern/a1ii-open-gate-test/issues/5)).
 - **The kit now warns of [the freeze](#what-can-freeze-the-camera).** The launchers, the window and the app name the frame rates and formats that your choice does not set up, right before you confirm and again at the end.
 - **`--real-rows` is corrected.** Until kit 5.6 it had a fault of ours: from the taller picture the camera took only the middle 2,430 of the 2,880 rows for the file. That is the normal 16:9 picture, 1.185 times too tall. Now it
-  takes all of them, like the plain open gate. The corrected version has not run on a camera yet.
+  takes all of them, like the plain open gate. It has not run on an A1 II; an A1 has recorded with the same step of its own kit since.
 - **Without the XAVC S-I step** (`--no-si`, or its switch in the app) the kit no longer tells you to record in XAVC S-I 4K.
 - **What has run on a camera is up to date.** The launchers still said that 30p and 60p had not.
 
@@ -149,7 +160,7 @@ on, and with that the camera records the taller picture.
 **Kit 5.4 went back to the open gate that had recorded, with one change.** Kit 5.0's open gate recorded on jacky5ting-ops's A1 II. Kit 5.3's broke up
 the live picture and restarted the same camera, twice. Between the two we had changed the first row of the sensor's window, the margins around the
 picture and some of the picture settings. So those runs cannot say which of the changes restarts the camera, and making them all at once was a mistake
-of ours. Kit 5.4 took kit 5.0's open gate again and moved only the window's first row, from 83 to 87, with the settings that name this row. That one
+of ours. (Since kit 5.8 we know the most likely one: [missing columns](#what-kit-58-changes).) Kit 5.4 took kit 5.0's open gate again and moved only the window's first row, from 83 to 87, with the settings that name this row. That one
 records clean.
 
 **Why the first row.** In this read-out setting a window starts on a step of 8 sensor rows: every one of Sony's own movie windows starts 7 rows after
@@ -205,7 +216,7 @@ to see. Neither of the two clips has a fixed coloured dot.
    Bands show best on a plain, bright surface: a wall or the sky. If the check says that everything is in place, go on and record what you like.
 3. **`test5_bottom_band`, only if `open_gate_apply` restarted the camera.** It takes a normal-size picture from the bottom of the full-height
    frame. Compare the **bottom edge** with stock: **A)** a normal 16:9 picture framed about 9% **lower**, or **B)** a purple/black band and/or
-   a restart.
+   a restart. Use the one of kit 5.8 or later: before that, [a fault of ours](#what-kit-58-changes) made it restart any camera.
 4. **`test7_window`, only if the picture of `open_gate_apply` has bands or a colour cast.** It keeps the number of rows as it is and moves the
    picture up by 120 rows. Compare its clip with the stock clip:
    - **Clean, and the picture moved by about 5% of its height** (more of the scene at the top, less at the bottom): the window and the map are right.
@@ -284,7 +295,7 @@ Windows `.cmd`; macOS `.command` with the same names; the Android app has the sa
 | `open_gate_apply` / `open_gate_putback` | **First**: the open gate, that is the sensor window, 3840 × 2560 output, encoders, rear screen, C3 | **Yes: memory only** |
 | `open_gate_apply_rate30` | The open gate with 30p as well as 24p and 25p ([how](#30p-60p-and-50p)). `open_gate_putback` puts it back | Yes: memory only |
 | `open_gate_apply_rate60` | The open gate with 60p, 50p and 30p as well ([how](#30p-60p-and-50p)). `open_gate_putback` puts it back | Yes: memory only |
-| `test5_bottom_band` / `test5_putback` | If the open gate restarts the camera: the full height with a normal-size picture from the bottom of the frame | Yes: memory only |
+| `test5_bottom_band` / `test5_putback` | If the open gate restarts the camera: the full height with a normal-size picture from the bottom of the frame ([corrected in kit 5.8](#what-kit-58-changes)) | Yes: memory only |
 | `test7_window` / `test7_putback` | If its picture has bands or a colour cast: only the sensor's picture window, moved up by 120 rows | Yes: memory only |
 | `test6_mode_swap_only` / `test6_putback` | Only if we ask: the sensor mode swap. It restarted the first A1 II that ran it | Yes: memory only |
 | `open_gate_3x3` / `open_gate_3x3_putback` | Only if we ask: the open gate on the mode swap | Yes: memory only |
@@ -295,7 +306,7 @@ Windows `.cmd`; macOS `.command` with the same names; the Android app has the sa
 
 Options you can add to `open_gate_apply` and `open_gate_3x3`: `--no-screen` (no rear-screen and C3 steps), `--no-si` (no XAVC S-I step),
 `--no-meta` (the MP4 headers keep saying 3840 × 2160). Only for `open_gate_apply`, once it has worked: `--real-rows` (the first scaler keeps
-all 2,880 rows; [corrected in kit 5.7](#what-kit-57-changes), and not run on a camera in this form), `--rate30` and `--rate60` (what `open_gate_apply_rate30` and `open_gate_apply_rate60` do; `--rate60` needs the XAVC S-I step and the MP4 headers). `--hold-view` adds one more step, only if the closing check says that the resize view DIFFERS. Every launcher accepts
+all 2,880 rows; on an A1 it has shown no more detail than the plain open gate; it has not run on an A1 II), `--rate30` and `--rate60` (what `open_gate_apply_rate30` and `open_gate_apply_rate60` do; `--rate60` needs the XAVC S-I step and the MP4 headers). `--hold-view` adds one more step, only if the closing check says that the resize view DIFFERS. Every launcher accepts
 `--dry-run` (shows what would be sent; sends nothing).
 
 **The exit code of an apply:** 0 when every step is done and the closing check, if there is one, found everything in place; 1 when the run stopped before that; 3 when the steps are applied, but the closing
@@ -338,7 +349,7 @@ If macOS refuses to open a .command file, open System Settings > Privacy & Secur
 
 ## Android
 
-`android/A1II-OpenGate.apk` (version 5.7) runs the kit from a phone connected by USB-C. It carries the scripts and libraries of kit 5.7 and
+`android/A1II-OpenGate.apk` (version 5.8) runs the kit from a phone connected by USB-C. It carries the scripts and libraries of kit 5.8 and
 runs them unchanged. It has *Setup* and *Log* tabs; *Self-test*, *Dry run*, *USB devices* and *Export logs* are under *Tools*. For the clean
 recordings of 26 and 28 December the kit was applied from Android, and kit 5.6's 60p option has run from Android as well.
 
@@ -395,7 +406,7 @@ Every stop prints a reason and says whether anything was sent. Please send that 
 - `macos/`: `setup.command` and one `.command` per Windows launcher.
 - `desktop/`: the desktop window.
 - `android/A1II-OpenGate.apk`: the phone app.
-- `PORT_NOTES.md`: how the port was built, the runs so far, the kits up to 5.7, the address map, the pins, and what is not known.
+- `PORT_NOTES.md`: how the port was built, the runs so far, the kits up to 5.8, the address map, the pins, and what is not known.
 
 Built on [Sony-PMCA-RE](https://github.com/ma1co/Sony-PMCA-RE) (vendored under `windows/tools/third_party`, MIT licence).
 
@@ -413,6 +424,6 @@ If you use this work, or anything taken from it (code, designs, patch sites and 
 - keep the licence: a work based on this one stays GPL-3.0-only with the NOTICE terms, so it can't be relicensed (MIT, Apache or closed source);
 - don't use the name Arcane Lantern, or our contributors' names, to promote your work or in its name: "based on Arcane Lantern's work" with the link is the credit to give.
 
-Thank you to patrickronaghi (the tripod comparison and two fault reports), jacky5ting-ops (the runs of kits 5.0 to 5.6, the first clean clips, 60p among them, a stock and an open-gate clip of the same wall, the measured bands, the state after a sleep, four faults in the report, and asking for 60p), marcusguacamole (a second A1 II, with a native lens and SteadyShot, and what a PAL camera needs), moonlitkat-beep (test runs on an A1), Maximapple (the start row, the sensor tables, telling a restart in the picture from one in a recording, the gap in the closing check), hehemetaball-stack (asking for 30p, and what it needs, and measuring the bright dots on an A1), rrm30008 (30p and 60p on an A1, and finding the freeze), jeromykovatana (the reading of the camera's own stop) and leogenot (macOS layer). Sony-PMCA-RE (MIT, ma1co) is vendored in `windows/tools/third_party`. See NOTICE for every contribution and third-party licence.
+Thank you to patrickronaghi (the tripod comparison and two fault reports), jacky5ting-ops (the runs of kits 5.0 to 5.6, the first clean clips, 60p among them, a stock and an open-gate clip of the same wall, the measured bands, the state after a sleep, four faults in the report, and asking for 60p), marcusguacamole (a second A1 II, with a native lens and SteadyShot, and what a PAL camera needs), moonlitkat-beep (test runs on an A1), Maximapple (the start row, the sensor tables, telling a restart in the picture from one in a recording, the gap in the closing check), hehemetaball-stack (asking for 30p, and what it needs, measuring the bright dots, and comparing the real rows with the plain open gate, all on an A1), rrm30008 (30p and 60p on an A1, and finding the freeze), jeromykovatana (the reading of the camera's own stop) and leogenot (macOS layer). Sony-PMCA-RE (MIT, ma1co) is vendored in `windows/tools/third_party`. See NOTICE for every contribution and third-party licence.
 
 Contributors keep the copyright in their own contributions (see NOTICE). Not affiliated with Sony. This kit comes with ABSOLUTELY NO WARRANTY; patching a camera is at your own risk.

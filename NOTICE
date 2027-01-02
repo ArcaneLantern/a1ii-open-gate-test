@@ -103,8 +103,11 @@ additional terms above cover Arcane Lantern's material. Thank you to:
                           camera (A1 kit, issue 2)
   hehemetaball-stack      asking for 29.97p, with a reading of the designs
                           that named what was missing, and running 30p on an
-                          A1 (A1 kit, issue 3); and measuring the bright
-                          dots with the lens cap on (A1 kit, issue 4)
+                          A1 (A1 kit, issue 3); measuring the bright dots
+                          with the lens cap on (A1 kit, issue 4); and
+                          running the real-rows versions on an A1 and
+                          comparing them with the plain open gate (A1 kit,
+                          issue 5)
   Maximapple              keeping the device serial number out of the
                           session log (pull request 3); comparing the
                           sensor tables of the A1 and the A1 II (A1 kit,

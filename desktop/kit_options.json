@@ -2,11 +2,11 @@
  "format": 1,
  "kit": "A1 II",
  "title": "A1 II open gate",
- "version": "5.7",
+ "version": "5.8",
  "subtitle": "Firmware 4.00 · memory only: a cold boot (battery out for 10 seconds) returns the camera to stock",
  "kit_name": "A1 II open gate test kit",
- "kit_version": "5.7",
- "kit_build": "37ab0dd9fc3a5f6c62a72aea2fbf8d0b",
+ "kit_version": "5.8",
+ "kit_build": "ede7b8b63d561cdc184753517981da94",
  "contributors": "Maximapple, leogenot (macOS layer), patrickronaghi, jacky5ting-ops and marcusguacamole (test runs; jacky5ting-ops asked for 59.94p, marcusguacamole found what a PAL camera needs), hehemetaball-stack (asked for 29.97p), rrm30008 (the freeze, on an A1), jeromykovatana (the camera's own stop); details in NOTICE",
  "apply": "windows/tools/camera_tests/CT6_memory_read_check/a1m2_apply.py",
  "sessions": "windows/camera_private",
@@ -114,7 +114,7 @@
    "args": [
     "test5"
    ],
-   "text": "TEST 5 (ONLY if open_gate_apply restarts the camera; cold boot, tripod, APS-C S35 and SteadyShot OFF): the full-height sensor step with the stock-size picture taken from the BOTTOM of the frame. Compare the BOTTOM edge with stock: A) a normal 16:9 picture framed about 9% LOWER, or B) a purple/black band and/or a restart? Ends with the read-only Movie check."
+   "text": "TEST 5 (ONLY if open_gate_apply restarts the camera. CORRECTED IN KIT 5.8: up to kit 5.7 a fault of ours made it restart any camera. In this form it HAS NOT RUN ON A CAMERA YET; cold boot, tripod, APS-C S35 and SteadyShot OFF): the full-height sensor step with the stock-size picture taken from the BOTTOM of the frame. Compare the BOTTOM edge with stock: A) a normal 16:9 picture framed about 9% LOWER, or B) a purple/black band and/or a restart? Ends with the read-only Movie check."
   },
   {
    "name": "Test5 putback",

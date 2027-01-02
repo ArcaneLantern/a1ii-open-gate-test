@@ -14,7 +14,7 @@ appFw.so, levels 19/20 with MP_LIB "appFw.so"). The A1 II's designs (modding/A1M
   expected_sites_ogh2880_a1m2_v6.h           levels 5/6 (R5/R6): the real-rows alternative, the same sites with other picture-record bytes
   expected_words_fhband_a1m2_v4.h            levels 16/17 (P16/P17, test7): only four of the PICTURE window's register-matrix cells of the 4K modes' column,
                                              the stock row count taken 120 rows of the picture further up (build/build_a1_window.py)
-  expected_sites_ogbb_a1m2_v5.h              levels 5/6 (T5/T6, test5): the full design's sensor side with the stock-size 2,446-row stage taken from
+  expected_sites_ogbb_a1m2_v6.h              levels 5/6 (T5/T6, test5): the full design's sensor side with the stock-size 2,446-row stage taken from
                                              active row 444 (the bottom band): the same 18 sites and four stored records as L5, other record bytes
   expected_sites_ogm2_a1m2_v2.h              levels 5/6 (M5/M6, test6): the SENSOR MODE SWAP, the four 4K modes on the 3x3 full-height live-view
                                              mode 0x5020's set-up: 18 sites (column map, two autofocus layouts, eight table row sets incl. BOTH
@@ -307,7 +307,7 @@ def subset_checks():
 
 
 if __name__ == "__main__":
-    for n in ("ogsq_a1m2_v5", "ogh2880_a1m2_v6", "ogbb_a1m2_v5", "ogm2_a1m2_v2"):
+    for n in ("ogsq_a1m2_v5", "ogh2880_a1m2_v6", "ogbb_a1m2_v6", "ogm2_a1m2_v2"):
         print("sites header %s:" % n, sites_header(n))
     for n in ("outsz2560_a1m2_v1", "lcdfill_a1m2_v1", "fehold_a1m2_v1", "fhband_a1m2_v4"):
         print("words header %s:" % n, words_header(n))

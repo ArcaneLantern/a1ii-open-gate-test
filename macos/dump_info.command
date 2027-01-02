@@ -7,10 +7,10 @@
 # never relicense this file or present it as anyone else's work (GPL-3.0-only with the section 7 terms in NOTICE).
 # A1 II (firmware 4.00): read-only dump of facts for the port (the kernel log, tables, memory map).
 # READ-ONLY: nothing in the camera's memory or settings is changed. Extra options are passed on, e.g.  --dry-run  --selftest
-VERSION="5.7"
+VERSION="5.8"
 printf '\033]0;%s\007' "A1 II open gate dump info - kit $VERSION"
 echo "==== A1 II open gate dump info, kit $VERSION: a1m2_run.py dump; dump e778d689 ===="
-echo "A1 II open gate test kit $VERSION (build 37ab0dd9fc3a5f6c62a72aea2fbf8d0b) - Copyright (C) 2026 Arcane Lantern, https://github.com/ArcaneLantern"
+echo "A1 II open gate test kit $VERSION (build ede7b8b63d561cdc184753517981da94) - Copyright (C) 2026 Arcane Lantern, https://github.com/ArcaneLantern"
 echo "GPL-3.0-only with additional terms (see NOTICE). No warranty: patching a camera is at your own risk."
 cd "$(dirname "$0")" || exit 1
 read -r -p "Firmware version shown in the camera's menu (Setup, Version), e.g. 4.00: " FWV

@@ -7,10 +7,10 @@
 # never relicense this file or present it as anyone else's work (GPL-3.0-only with the section 7 terms in NOTICE).
 # A1 II (firmware 4.00): put back test6 (M6).
 # WRITES into the camera's memory (not firmware, not settings). A cold boot (battery out for 10 seconds) returns it to stock; a sleep or the power switch undoes only a part of it.
-VERSION="5.7"
+VERSION="5.8"
 printf '\033]0;%s\007' "A1 II open gate test6 putback - kit $VERSION"
-echo "==== A1 II open gate test6 putback, kit $VERSION: a1m2_apply.py putback-test6 (93c85135947f); M6 4ff8f019 ===="
-echo "A1 II open gate test kit $VERSION (build 37ab0dd9fc3a5f6c62a72aea2fbf8d0b) - Copyright (C) 2026 Arcane Lantern, https://github.com/ArcaneLantern"
+echo "==== A1 II open gate test6 putback, kit $VERSION: a1m2_apply.py putback-test6 (e6af58c05a80); M6 4ff8f019 ===="
+echo "A1 II open gate test kit $VERSION (build ede7b8b63d561cdc184753517981da94) - Copyright (C) 2026 Arcane Lantern, https://github.com/ArcaneLantern"
 echo "GPL-3.0-only with additional terms (see NOTICE). No warranty: patching a camera is at your own risk."
 cd "$(dirname "$0")" || exit 1
 "$PWD/run.sh" apply putback-test6 "$@"
